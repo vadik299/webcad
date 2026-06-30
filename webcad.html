@@ -9,7 +9,13 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #1a1d21; color: #c8cdd6; font-family: 'Courier New', monospace; font-size: 12px; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
 #toolbar { background: #22262d; border-bottom: 1px solid #333; display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; padding: 4px 8px; }
-.toolbar-stack { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #3a3f47; padding-right: 6px; margin-right: 4px; }
+/* Toolbar-stack — File row on top, View row on bottom. justify-content
+   space-between pushes them apart vertically so the bottom row sits at
+   the same height as the second row of buttons in neighbouring two-line
+   tool groups (Draw / Modify / Style / Dim / Measure). Without this, the
+   pair gets crammed together at the top and the View row appeared a few
+   pixels too high. */
+.toolbar-stack { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border-right: 1px solid #3a3f47; padding-right: 6px; margin-right: 4px; }
 .toolbar-stack .tool-group { border-right: none; padding-right: 0; margin-right: 0; }
 .tool-group { display: flex; align-items: center; gap: 1px; border-right: 1px solid #3a3f47; padding-right: 6px; margin-right: 4px; }
 .tool-group:last-child { border-right: none; }
@@ -26,9 +32,168 @@ button.tool.danger:hover { background: #3f1414; border-color: #f87171; }
 .tool-with-menu:hover .tool-menu { display: block; }
 .tool-menu a { display: block; padding: 5px 12px; color: #8a9ab0; cursor: pointer; font-size: 11px; }
 .tool-menu a:hover { background: #1e3a5f; color: #60a5fa; }
-#statusbar { background: #16191e; border-top: 1px solid #2a2e36; padding: 3px 12px; display: flex; gap: 20px; font-size: 11px; color: #556; }
-#statusbar span { color: #7a8a9a; }
-#statusbar .val { color: #a0b4c8; }
+#statusbar { background: #16191e; border-top: 1px solid #2a2e36; padding: 3px 8px 3px 12px; display: flex; gap: 14px; align-items: center; font-size: 11px; color: #556; }
+#statusbar > .stat { color: #7a8a9a; }
+#statusbar > .stat .val { color: #a0b4c8; }
+#statusbar > .sb-spacer { flex: 1; }
+/* Bottom toolbar — drafting toggles + per-snap icon row, pinned right
+   inside the statusbar. */
+.bt-divider { width: 1px; height: 18px; background: #2a3040; margin: 0 4px; flex-shrink: 0; }
+.bt-toggle { background: transparent; border: 1px solid #2a3040; color: #6b7a8e; font-family: inherit; font-size: 11px; padding: 3px 9px; border-radius: 2px; cursor: pointer; white-space: nowrap; letter-spacing: 0.04em; }
+.bt-toggle:hover { background: #1f2530; color: #cdd6e0; }
+.bt-toggle.on { background: #1e3a5f; border-color: #3b82f6; color: #60a5fa; font-weight: 600; }
+.bt-toggle.on:hover { background: #234876; }
+.snap-icon { background: transparent; border: 1px solid #2a3040; color: #6b7a8e; padding: 3px 4px; border-radius: 2px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.snap-icon svg { width: 14px; height: 14px; }
+.snap-icon:hover { background: #1f2530; color: #cdd6e0; }
+.snap-icon.on { color: #facc15; border-color: #facc15; background: #2a2010; }
+.snap-icon.on:hover { background: #3a2e14; }
+.snap-icon.disabled { opacity: 0.35; pointer-events: none; }
+/* Top-toolbar style controls — two stacked rows (STYLE on top, LAYER on
+   the bottom). Uses the same 2-row grid as sibling .tool-group.two-line
+   groups so each row fills half the toolbar height and the buttons line
+   up vertically with neighbouring groups' button rows. Without this
+   match, the Style group's content was a couple of pixels taller/shorter
+   than its neighbours and centered awkwardly. */
+#tt-style-group {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  gap: 0;
+}
+.style-control { display: inline-flex; align-items: center; gap: 4px; }
+.style-control > label.tt-row-label {
+  font-size: 9px;
+  color: #6b7a8e;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  text-align: right;
+  min-width: 36px;
+  line-height: 1.1;
+  user-select: none;
+}
+/* Small space between the STYLE row label and the first control (color
+   swatch). Keeps the label visually distinct from the picker so the
+   label doesn't feel like a chip pressed against the swatch. */
+.tt-style-label-gap { display: inline-block; width: 6px; flex-shrink: 0; }
+.style-control select, .style-control input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8e8; padding: 3px 6px; border-radius: 2px; font-family: inherit; font-size: 11px; height: 22px; }
+.style-control select { padding-right: 18px; }
+.style-control select:focus, .style-control input:focus { outline: none; border-color: #3b82f6; }
+/* Layer chooser button — looks like a select but opens a custom popover
+   with inline visibility / lock toggles per layer. */
+#tt-layer-btn {
+  background: #2a2e36;
+  border: 1px solid #3a4050;
+  color: #c8d8e8;
+  padding: 3px 8px 3px 8px;
+  height: 22px;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Match the combined width of the STYLE row's color + dash + width
+     dropdowns so the layer button's right edge aligns with the line
+     width dropdown directly above it: 26 (color) + 70 (dash) + 75
+     (width) + 2 × 4px flex gaps = 179px. */
+  min-width: 179px;
+  width: 179px;
+  text-align: left;
+  position: relative;
+}
+#tt-layer-btn:hover { border-color: #4a5568; }
+#tt-layer-btn .tt-lyr-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+#tt-layer-btn .tt-lyr-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tt-layer-btn .tt-lyr-caret { color: #6b7a8e; font-size: 9px; }
+/* The popover with the layer list — built dynamically by openLayerPopover. */
+#tt-layer-popover {
+  position: absolute;
+  z-index: 200;
+  background: #161a20;
+  border: 1px solid #3a4050;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  min-width: 260px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+.tt-lyr-row {
+  display: grid;
+  grid-template-columns: 22px 22px 18px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  cursor: pointer;
+  color: #c8d8e8;
+  font-size: 12px;
+}
+/* Color swatch in the layer popover — sized as an obvious click target
+   with a border + hover effect so users discover it's an inline color
+   picker (no need to open the Layer Properties Manager). */
+.tt-lyr-row .tt-lyr-color {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #3a4050;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: outline 0.05s;
+}
+.tt-lyr-row .tt-lyr-color:hover {
+  outline: 1.5px solid #60a5fa;
+  outline-offset: 1px;
+}
+.tt-lyr-row:hover { background: #1f2530; }
+.tt-lyr-row.active { background: #1e3a5f; color: #fff; }
+.tt-lyr-row .tt-lyr-vis,
+.tt-lyr-row .tt-lyr-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a5568;
+  font-size: 13px;
+  padding: 2px;
+  border-radius: 2px;
+}
+.tt-lyr-row .tt-lyr-vis:hover,
+.tt-lyr-row .tt-lyr-lock:hover { background: #2a3040; color: #c8d8e8; }
+.tt-lyr-row .tt-lyr-vis.on { color: #60a5fa; }
+.tt-lyr-row .tt-lyr-lock.on { color: #f59e0b; }
+#tt-color-btn {
+  width: 26px; height: 22px;
+  border: 1px solid #2a3040;
+  border-radius: 2px;
+  cursor: pointer;
+  padding: 0;
+  background: #ffffff;
+  text-align: center;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+/* Compact widths — width and transparency only need to fit short numeric
+   values ("0.13", "1.4", "50") and the 2-char "BL" collapsed state. Dash
+   needs to fit the longest preset name ("LongDash"). */
+#tt-width { width: 75px; }
+#tt-dash { min-width: 70px; }
+#tt-trans { width: 70px; }
+/* Layer Manager icon button — pull padding/colors in line with .bl-chip
+   so the icon doesn't tower over the layer chooser. */
+.tt-layer-mgr-btn { padding: 3px 6px; line-height: 0; color: #8a9ab0; }
+.tt-layer-mgr-btn:hover { color: #c8d8e8; }
+.tt-layer-mgr-btn svg { display: block; }
+/* Visual gap between the color / width / dash button-clusters in the
+   LINE STYLE row so they read as separate fields. */
+.tt-lstyle-gap { display: inline-block; width: 8px; flex-shrink: 0; }
+/* When ByLayer is ON, dim the input/select/swatch immediately after the
+   chip to reinforce that the chip is in charge. The controls stay
+   editable — picking a real value is the explicit way to switch ByLayer
+   off (existing updateDrawStyle contract). */
+#tt-color-bl.active ~ #tt-color-btn,
+#tt-width-bl.active ~ #tt-width,
+#tt-dash-bl.active ~ #tt-dash { opacity: 0.65; }
 #main { display: flex; flex: 1; overflow: hidden; position: relative; }
 #sidebar { background: #1e2229; border-right: 1px solid #2a2e36; width: 180px; min-width: 180px; display: flex; flex-direction: column; overflow-y: auto; }
 #sidebar-toggle { position: absolute; top: 8px; z-index: 50; background: #1e2229; border: 1px solid #3a4050; border-left: none; color: #8a9ab0; width: 14px; height: 28px; font-size: 14px; line-height: 1; font-family: inherit; cursor: pointer; border-radius: 0 4px 4px 0; padding: 0; display: flex; align-items: center; justify-content: center; }
@@ -75,6 +240,11 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
 #style-apply-row { padding: 6px 10px; }
 #style-apply-btn { background: #2563eb; border: 1px solid #2563eb; color: #fff; padding: 6px 0; font-family: inherit; font-size: 12px; font-weight: 600; border-radius: 3px; cursor: pointer; width: 100%; }
 #style-apply-btn:disabled { background: #2a3040; border-color: #2a3040; color: #5a6a7a; cursor: not-allowed; }
+/* Properties-panel Apply button — same look as the legacy sidebar's, just one
+   px smaller font. Disabled until the user stages at least one pending edit
+   in _pendingStyleEdits; the JS toggle lives in _syncPropsStyleEdit. */
+#props-style-apply-btn { background: #2563eb; border: 1px solid #2563eb; color: #fff; padding: 6px 0; font-family: inherit; font-size: 11px; font-weight: 600; border-radius: 3px; cursor: pointer; width: 100%; }
+#props-style-apply-btn:disabled { background: #2a3040; border-color: #2a3040; color: #5a6a7a; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -83,7 +253,7 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
   <div class="toolbar-stack">
     <div class="tool-group">
       <span class="tool-with-menu">
-        <button class="tool">&#x2630; File &#x25BE;</button>
+        <button class="tool" id="file-btn">&#x2630; File &#x25BE;</button>
         <div class="tool-menu">
           <a onclick="doNew()">New</a>
           <a onclick="saveJSON()">Save</a>
@@ -95,18 +265,13 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
           <hr style="border:none;border-top:1px solid #3a3f47;margin:4px 0;">
           <a onclick="showPrintDialog()">Print&hellip;</a>
           <hr style="border:none;border-top:1px solid #3a3f47;margin:4px 0;">
+          <a onclick="showSettingsDialog()" title="User preferences — includes Units in its own tab">&#x2699; Settings&hellip;</a>
+          <hr style="border:none;border-top:1px solid #3a3f47;margin:4px 0;">
           <a onclick="showAboutDialog()">About WebCAD&hellip;</a>
         </div>
       </span>
-      <button class="tool" onclick="showSettingsDialog()" title="User settings">&#x2699; Settings</button>
-      <button class="tool" onclick="showUnitsDialog()" title="Document units, precision, and unit-suffix display">&#x21A8; Units&hellip;</button>
-      <button class="tool" onclick="undoAction()" title="Undo (Ctrl+Z)">&#x21A9; Undo</button>
-      <button class="tool" onclick="redoAction()" title="Redo (Ctrl+Y)">&#x21AA; Redo</button>
-    </div>
-    <div class="tool-group">
-      <span class="group-label">View</span>
       <span class="tool-with-menu">
-        <button class="tool" onclick="doZoomExtents()" title="Zoom — click fits all geometry to the screen. Dropdown picks variants.">&#x22A1; Zoom &#x25BE;</button>
+        <button class="tool" id="zoom-btn" onclick="doZoomExtents()" title="Zoom — click fits all geometry to the screen. Dropdown picks variants.">&#x22A1; Zoom &#x25BE;</button>
         <div class="tool-menu">
           <a onclick="doZoomExtents()" title="Fit every visible object to the screen with a margin.">Extents</a>
           <a onclick="doZoomWindow()" title="Pick two corners; zoom into that rectangle.">Window</a>
@@ -115,12 +280,25 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
           <a onclick="doZoom1to1()" title="Scale 1:1 (100%) about the current view center — keeps pan, changes only magnification.">1:1 (100%)</a>
         </div>
       </span>
-      <button class="tool" onclick="zoomIn()" title="Zoom in (mouse wheel up)">&#x2295;</button>
+      <!-- Single Undo button with Redo in the dropdown. Saves the
+           horizontal space two separate buttons would take. -->
+      <span class="tool-with-menu">
+        <button class="tool" id="undo-btn" onclick="undoAction()" title="Undo (Ctrl+Z)">&#x21A9; Undo &#x25BE;</button>
+        <div class="tool-menu">
+          <a onclick="undoAction()" title="Undo (Ctrl+Z)">&#x21A9; Undo</a>
+          <a onclick="redoAction()" title="Redo (Ctrl+Y)">&#x21AA; Redo</a>
+        </div>
+      </span>
+    </div>
+    <!-- View row — group label on the left, +/- and zoom % cluster
+         dynamically centered on the top row's File+Zoom span via JS
+         (see _alignViewClusterCenter). -->
+    <div class="tool-group" id="view-row">
+      <span class="group-label">View</span>
+      <button class="tool" id="zoom-in-btn" onclick="zoomIn()" title="Zoom in (mouse wheel up)">&#x2295;</button>
       <input class="prop-input" id="zoom-input" type="text" value="100%" style="width:54px;text-align:center;" title="Zoom level" onchange="setZoomFromInput()">
-      <button class="tool" onclick="zoomOut()" title="Zoom out (mouse wheel down)">&#x2296;</button>
-      <button class="tool" onclick="toggleGrid()" id="btn-grid" title="Toggle grid display">&#x229E; Grid</button>
-      <button class="tool" onclick="toggleSnap()" id="btn-snap" title="Toggle grid-snap — snaps cursor to grid intersections (F9). Object snap (endpoint/midpoint/center/etc.) is a separate setting in the sidebar; F3 toggles it.">&#x2299; Snap</button>
-      <button class="tool" onclick="toggleOrtho()" id="btn-ortho" title="Toggle ortho mode — constrains lines to horizontal/vertical (F8, or hold Shift)">&#x253C; Ortho</button>
+      <button class="tool" id="zoom-out-btn" onclick="zoomOut()" title="Zoom out (mouse wheel down)">&#x2296;</button>
+      <!-- Grid / Snap / Ortho toggles moved to the bottom-right toolbar. -->
     </div>
   </div>
   <div class="tool-group two-line">
@@ -248,8 +426,80 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
     </span>
     <button class="tool" onclick="doPropMatch()" title="Match properties from one source object onto target(s)">&#x270E; Prop Match</button>
   </div>
+  <!-- Object style defaults for new geometry. Two stacked rows: LINE
+       STYLE on top (color / width / dash, with one BL chip per field and
+       small visual gaps separating the three clusters), LAYER on the
+       bottom (custom popover with inline visibility + lock toggles). -->
+  <div class="tool-group" id="tt-style-group">
+    <span class="style-control" title="Default line color, dash pattern, width, and transparency for new geometry">
+      <label class="tt-row-label">STYLE</label>
+      <!-- Small breathing space between the STYLE label and the color
+           picker so the label doesn't feel glued to the swatch. -->
+      <span class="tt-style-label-gap"></span>
+      <!-- Color: opens a swatch popover (with a BL option at the top) -->
+      <button type="button" id="tt-color-btn" onclick="openDrawColorPicker(event)" title="Pick stroke color (ByLayer is one of the options)"></button>
+      <!-- Line type (dash) immediately after color. -->
+      <select id="tt-dash" onchange="onDashSelectChange(this.value)" title="Line type — By Layer or pick a pattern">
+        <option value="ByLayer">By Layer</option>
+        <option value="">Solid</option>
+        <option value="5,3">Dashed</option>
+        <option value="2,2">Dotted</option>
+        <option value="8,3,2,3">DashDot</option>
+        <option value="12,3">LongDash</option>
+      </select>
+      <!-- Width: numeric values + BL only. The ByLayer option's label
+           swaps between "BL" (collapsed) and "By Layer" (when the menu
+           is open) via _wireByLayerLabelToggle so the closed state stays
+           compact. -->
+      <select id="tt-width" onchange="onWidthSelectChange(this.value)" title="Line width — By Layer or pick a preset (Custom… for typed values)">
+        <option value="ByLayer">By Layer</option>
+        <option value="0.5">0.5</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="__custom__">Custom&hellip;</option>
+      </select>
+      <!-- Transparency: 0–90 in 10-step increments, same BL collapse. -->
+      <select id="tt-trans" onchange="onTransparencySelectChange(this.value)" title="Transparency — 0 = opaque, 100 = invisible">
+        <option value="ByLayer">By Layer</option>
+        <option value="0">0</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="30">30</option>
+        <option value="40">40</option>
+        <option value="50">50</option>
+        <option value="60">60</option>
+        <option value="70">70</option>
+        <option value="80">80</option>
+        <option value="90">90</option>
+        <option value="100">100</option>
+        <option value="__custom__">Custom&hellip;</option>
+      </select>
+    </span>
+    <span class="style-control" title="Current layer for new objects" style="position:relative;">
+      <label class="tt-row-label">LAYER</label>
+      <!-- Gap matches the STYLE row's label-to-color gap so the layer
+           chooser button starts in the same column as the color swatch
+           above it. -->
+      <span class="tt-style-label-gap"></span>
+      <button type="button" id="tt-layer-btn" onclick="toggleLayerPopover(event)" aria-haspopup="listbox" aria-expanded="false">
+        <span class="tt-lyr-color" id="tt-layer-btn-color"></span>
+        <span class="tt-lyr-name" id="tt-layer-btn-name">Layer 0</span>
+        <span class="tt-lyr-caret">&#x25BE;</span>
+      </button>
+      <button class="tool tt-layer-mgr-btn" onclick="showLayerPropertiesDialog()" title="Open Layer Properties Manager" aria-label="Layer Properties Manager">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <rect x="1.5" y="1.5"  width="11" height="2.5" fill="none" stroke="currentColor" stroke-width="1.1"/>
+          <rect x="1.5" y="5.5"  width="11" height="2.5" fill="none" stroke="currentColor" stroke-width="1.1"/>
+          <rect x="1.5" y="9.5"  width="11" height="2.5" fill="none" stroke="currentColor" stroke-width="1.1"/>
+        </svg>
+      </button>
+    </span>
+  </div>
   <div class="tool-group two-line">
-    <span class="group-label">Dimension</span>
+    <span class="group-label">Dim</span>
     <span class="tool-with-menu">
       <button class="tool" onclick="setTool('dim')" title="Smart dimension (DIM) — horizontal, vertical, aligned, or diameter from picks and cursor. Dropdown picks a specific variant.">&#x2194; Dim &#x25BE;</button>
       <div class="tool-menu">
@@ -281,13 +531,17 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
         <div class="prop-row"><span class="prop-label" style="color:#4a5568;font-size:10px;">No selection</span></div>
       </div>
     </div>
-    <div class="sidebar-section">
+    <!-- DOM-only sections preserved so existing JS reading from
+         #draw-color / #draw-width / #snap-endpoint / layer rows / etc.
+         keeps working. The TOP toolbar's style controls and the
+         BOTTOM toolbar's snap icons are the user-visible surfaces now. -->
+    <div class="sidebar-section" style="display:none;">
       <div class="sidebar-title" id="style-title">Drawing Style</div>
       <div class="prop-row" id="style-layer-row" style="display:none;">
         <span class="prop-label">Layer</span>
         <select class="prop-input" id="style-layer" onchange="onStyleInputChange('layer', this.value)" style="flex:1;min-width:0;"></select>
       </div>
-      <div class="prop-row"><span class="prop-label" id="style-color-label">Color</span><span style="position:relative;display:inline-block;width:40px;height:20px;"><input type="color" id="draw-color" value="#ffffff" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;border:none;padding:0;" oninput="updateDrawStyle()"><button type="button" id="draw-color-btn" onclick="openDrawColorPicker(event)" title="Pick stroke color (presets or custom)" style="position:absolute;inset:0;width:100%;height:100%;border:1px solid #2a3040;background:#ffffff;cursor:pointer;border-radius:2px;padding:0;"></button></span></div>
+      <div class="prop-row"><span class="prop-label" id="style-color-label">Color</span><span style="position:relative;display:inline-block;width:40px;height:20px;"><input type="color" id="draw-color" value="#ffffff" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;border:none;padding:0;" oninput="setQuickColor(this.value)"><button type="button" id="draw-color-btn" onclick="openDrawColorPicker(event)" title="Pick stroke color (presets or custom)" style="position:absolute;inset:0;width:100%;height:100%;border:1px solid #2a3040;background:#ffffff;cursor:pointer;border-radius:2px;padding:0;"></button></span></div>
       <div class="color-grid">
         <div class="quick-color-swatch swatch-bl" data-color="ByLayer" onclick="setQuickColor('ByLayer')" title="ByLayer — inherit color from the object's layer">BL</div>
         <div class="quick-color-swatch" data-color="#ffffff" onclick="setQuickColor('#ffffff')" style="background:#ffffff;" title="white"></div>
@@ -308,7 +562,7 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
       </div>
       <div class="prop-row"><span class="prop-label" id="style-width-label">Line Width</span>
         <button id="draw-width-bl" class="bl-chip" onclick="toggleByLayerLineWidth()" title="ByLayer — inherit width from the object's layer" style="margin-right:4px;">BL</button>
-        <input class="prop-input" type="text" id="draw-width" value="0.5" style="width:55px;" inputmode="decimal" pattern="[0-9.]*" oninput="updateDrawStyle()">
+        <input class="prop-input" type="text" id="draw-width" value="1" style="width:55px;" inputmode="decimal" pattern="[0-9.]*" oninput="updateDrawStyle()">
       </div>
       <div class="prop-row"><span class="prop-label" id="style-dash-label">Line Style</span>
         <button id="draw-dash-bl" class="bl-chip" onclick="toggleByLayerDash()" title="ByLayer — inherit line style from the object's layer" style="margin-right:4px;">BL</button>
@@ -326,7 +580,7 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
         <button id="style-apply-btn" onclick="applyPendingStyleEdits()">Apply changes</button>
       </div>
     </div>
-    <div class="sidebar-section">
+    <div class="sidebar-section" style="display:none;">
       <div class="sidebar-title">Layers</div>
       <div id="layers-panel">
         <div class="layer-row active" data-layer="0" onclick="selectLayer(0)">
@@ -350,7 +604,7 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
         <button class="tool" style="flex:1;font-size:10px;" onclick="showLayerPropertiesDialog()" title="Edit color, line width, and line style for each layer">Properties&hellip;</button>
       </div>
     </div>
-    <div class="sidebar-section">
+    <div class="sidebar-section" style="display:none;">
       <div class="sidebar-title">Snap Settings</div>
       <div class="prop-row"><span class="prop-label">Grid Size</span><input class="prop-input" type="number" id="grid-size" value="20" min="1" max="200" style="width:55px;" oninput="_sceneDirty=true;redraw()"></div>
       <div class="prop-row"><span class="prop-label">Snap Dist</span><input class="prop-input" type="number" id="snap-dist" value="10" min="3" max="40" style="width:55px;"></div>
@@ -367,7 +621,7 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
       <div class="prop-row" style="padding-left:14px;"><label title="Snaps to Point primitive objects (placed via the Point tool)"><input type="checkbox" id="snap-node" checked> Points (nodes)</label></div>
       <div class="prop-row" style="padding-left:14px;"><label title="Snap to the closest point on any curve (line/arc/circle/etc.)"><input type="checkbox" id="snap-nearest"> Nearest</label></div>
     </div>
-    <div class="sidebar-section">
+    <div class="sidebar-section" style="display:none;">
       <div class="sidebar-title">Shortcuts</div>
       <div class="prop-row" style="flex-direction:column;gap:2px;">
         <span style="display:block;color:#4a5568;font-size:10px;width:100%;white-space:normal;overflow-wrap:anywhere;">L=Line  C=Circle  R=Rect  PL=Polyline</span>
@@ -401,14 +655,66 @@ select.prop-input { background: #2a2e36; border: 1px solid #3a4050; color: #c8d8
 </div>
 
 <div id="statusbar">
-  <span>X: <span class="val" id="stat-x">0.00</span></span>
-  <span>Y: <span class="val" id="stat-y">0.00</span></span>
-  <span>SNAP: <span class="val" id="stat-snap">OFF</span></span>
-  <span>ORTHO: <span class="val" id="stat-ortho">OFF</span></span>
-  <span>GRID: <span class="val" id="stat-grid">ON</span></span>
-  <span>LAYER: <span class="val" id="stat-layer">Layer 0</span></span>
-  <span>TOOL: <span class="val" id="stat-tool">SELECT</span></span>
-  <span>Objects: <span class="val" id="stat-count">0</span></span>
+  <span class="stat">X: <span class="val" id="stat-x">0.00</span></span>
+  <span class="stat">Y: <span class="val" id="stat-y">0.00</span></span>
+  <span class="stat">LAYER: <span class="val" id="stat-layer">Layer 0</span></span>
+  <span class="stat">TOOL: <span class="val" id="stat-tool">SELECT</span></span>
+  <span class="stat">Objects: <span class="val" id="stat-count">0</span></span>
+  <!-- The old SNAP/ORTHO/GRID read-out spans were redundant once these
+       were promoted to actual toggle buttons on the right. Hidden
+       elements remain in the sidebar for state — the buttons here just
+       mirror them. -->
+  <span class="stat" id="stat-snap" style="display:none;"></span>
+  <span class="stat" id="stat-ortho" style="display:none;"></span>
+  <span class="stat" id="stat-grid" style="display:none;"></span>
+  <span class="sb-spacer"></span>
+  <!-- Right side: drafting toggles + per-snap icon row.
+       Each .bt-toggle is a real toggle; .snap-icon mirrors the matching
+       sidebar checkbox so existing JS that reads e.g. #snap-endpoint
+       continues to work without per-snap glue. -->
+  <button class="bt-toggle" id="bt-grid" onclick="toggleGrid()" title="Grid display (F7)">GRID</button>
+  <button class="bt-toggle" id="bt-snap" onclick="toggleSnap()" title="Grid snap (F9)">SNAP</button>
+  <button class="bt-toggle" id="bt-ortho" onclick="toggleOrtho()" title="Ortho — constrain to H/V (F8). Mutually exclusive with Polar.">ORTHO</button>
+  <button class="bt-toggle" id="bt-polar" onclick="togglePolar()" title="Polar tracking — snap cursor angle to multiples of the polar increment (F10). Configure via the drafting-settings gear.">POLAR</button>
+  <button class="bt-toggle" id="bt-osnap" onclick="toggleOsnapMaster()" title="Object snap master (F3)">OSNAP</button>
+  <button class="snap-icon" id="bt-draft-settings" onclick="toggleDraftSettingsPopover(event)" title="Drafting settings — grid size, snap distance, polar angle">
+    <svg viewBox="0 0 14 14">
+      <line x1="2" y1="4" x2="12" y2="4" stroke="currentColor" stroke-width="1.5"/><circle cx="8.5" cy="4" r="1.4" fill="currentColor"/>
+      <line x1="2" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="7" r="1.4" fill="currentColor"/>
+      <line x1="2" y1="10" x2="12" y2="10" stroke="currentColor" stroke-width="1.5"/><circle cx="9.5" cy="10" r="1.4" fill="currentColor"/>
+    </svg>
+  </button>
+  <span class="bt-divider"></span>
+  <button class="snap-icon" data-snap="snap-endpoint" title="Endpoint snap">
+    <svg viewBox="0 0 14 14"><rect x="3" y="3" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-midpoint" title="Midpoint snap">
+    <svg viewBox="0 0 14 14"><polygon points="7,3 11,11 3,11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-center" title="Center snap">
+    <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-quadrant" title="Quadrant snap">
+    <svg viewBox="0 0 14 14"><polygon points="7,3 11,7 7,11 3,7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-intersection" title="Intersection snap">
+    <svg viewBox="0 0 14 14"><line x1="3" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="3" x2="3" y2="11" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-apparent" title="Apparent intersection (extends lines/arcs)">
+    <svg viewBox="0 0 14 14"><line x1="3" y1="3" x2="11" y2="11" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,1.5"/><line x1="11" y1="3" x2="3" y2="11" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2,1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-perpendicular" title="Perpendicular snap">
+    <svg viewBox="0 0 14 14"><polyline points="3,3 3,11 11,11" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="9" width="2.5" height="2.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-tangent" title="Tangent snap">
+    <svg viewBox="0 0 14 14"><circle cx="7" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="3" x2="12" y2="3" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-node" title="Node (Point object) snap">
+    <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2.5" fill="currentColor"/></svg>
+  </button>
+  <button class="snap-icon" data-snap="snap-nearest" title="Nearest — closest point on any curve">
+    <svg viewBox="0 0 14 14"><polyline points="2,3 12,3 2,11 12,11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
 </div>
 
 <script>
@@ -433,7 +739,7 @@ let drawingName = 'Untitled'; // shown in toolbar; used for Save/Export filename
 const DIM_STYLE_DEFAULTS = {
   color: 'auto',          // 'auto' = inherit object color (or fallback green); else hex
   lineWidth: 0.8,         // canvas pixels
-  arrow: 'closed-filled', // 'closed-filled' | 'open' | 'tick' | 'dot' | 'none'
+  arrow: 'closed-filled', // 'closed-filled' | 'open' | 'tick' | 'arch-tick' | 'dot' | 'none'
   arrowSize: 7,           // canvas pixels
   textHeight: 11,         // canvas pixels
   textColor: 'match',     // 'match' = same as line color; else hex
@@ -445,6 +751,11 @@ const DIM_STYLE_DEFAULTS = {
   prefix: '',
   suffix: '',
   leaderLanding: true,     // draw a short horizontal line under leader text
+  // ---- AutoCAD-style additions ----
+  textPlacement: 'above',  // 'above' (text sits above dim line) | 'centered' (line splits, text sits in the gap)
+  textOrientation: 'aligned', // 'aligned' (text rotates with dim line) | 'horizontal' (always horizontal regardless of line angle)
+  scaleFactor: 1,          // linear scale multiplier applied before formatting (e.g. 1000 to dim mm-scale drawing in m)
+  suppressLeadingZero: false, // 0.5 → .5 when true
 };
 function makeDimStyle(id, name, overrides) {
   return Object.assign({ id, name }, DIM_STYLE_DEFAULTS, overrides || {});
@@ -609,6 +920,14 @@ function _showBlockEditBanner(name) {
 function _hideBlockEditBanner() {
   const el = document.getElementById('block-edit-banner');
   if (el) el.remove();
+}
+// Default viewport for an empty canvas: world (0,0) parked near the lower-
+// left of the visible area with a small margin, positive X right, positive Y
+// up. Matches the 2D CAD convention (AutoCAD / LibreCAD / QCAD / BricsCAD),
+// so a fresh drawing shows the positive quadrant and lets the user dimension
+// off the origin. The 60-pixel pad mirrors _zoomToObjects's margin.
+function _defaultEmptyViewport() {
+  return { x: 60, y: canvas.height - 60, scale: 1 };
 }
 // Fit-viewport to the given objects' combined bbox, with margin.
 function _zoomToObjects(arr) {
@@ -964,6 +1283,24 @@ function effectiveDash(o) {
   }
   return Array.isArray(o.dash) ? o.dash : [];
 }
+// Returns the object's transparency in the 0–100 range. 0 = opaque,
+// 100 = fully invisible (AutoCAD ranges 0–90 but the user asked for a
+// 100 step too — useful as a "hide just this object" shortcut without
+// touching its layer or visibility). 0 by default, or the layer's
+// value when the object reads ByLayer.
+function effectiveTransparency(o) {
+  if (!o) return 0;
+  let t = o.transparency;
+  if (t === COLOR_BYLAYER) {
+    const L = layers[effectiveLayerIndex(o)];
+    t = L && typeof L.transparency === 'number' ? L.transparency : 0;
+  }
+  if (typeof t !== 'number' || !Number.isFinite(t)) return 0;
+  return Math.max(0, Math.min(100, t));
+}
+// Convert AutoCAD-style transparency (0–90) to the canvas globalAlpha
+// multiplier we apply at draw time. 0 → 1.0; 90 → 0.1.
+function transparencyToAlpha(t) { return Math.max(0, 1 - (t || 0) / 100); }
 
 function dimResolvedColor(o, style, fallback) {
   if (style.color && style.color !== 'auto') return style.color;
@@ -977,19 +1314,31 @@ function dimResolvedTextColor(o, style, lineColor) {
 }
 function formatDimLength(value, style) {
   const prec = (style && style.precisionOverride) ? style.precision : documentPrecision;
-  // Mirror formatLength but with possibly overridden precision.
-  return (style && style.prefix ? style.prefix : '')
-    + formatLengthWithPrecision(value, prec)
+  // Apply linear scale factor (AutoCAD DIMLFAC). Useful when the drawing
+  // unit differs from the dimension display unit — e.g. a 1:1000 architectural
+  // plan in mm but the user wants dims to read in m → scaleFactor = 0.001.
+  const sf = (style && typeof style.scaleFactor === 'number' && style.scaleFactor !== 0) ? style.scaleFactor : 1;
+  let s = (style && style.prefix ? style.prefix : '')
+    + formatLengthWithPrecision(value * sf, prec)
     + (style && style.suffix ? style.suffix : '');
+  // DIMZIN: suppress the leading zero in fractional results (0.5 → .5).
+  if (style && style.suppressLeadingZero) s = s.replace(/(^|[^0-9.])0\.(\d)/g, '$1.$2');
+  return s;
 }
 function formatDimAngle(deg, style) {
   const prec = (style && style.precisionOverride) ? style.precision : documentPrecision;
-  return (style && style.prefix ? style.prefix : '')
-    + deg.toFixed(prec) + '°'
+  // scaleFactor and suppressLeadingZero apply to angular dims too: an
+  // architect dimensioning in grad might want a scale; the leading-zero
+  // suppression turns 0.5° into .5°.
+  const sf = (style && typeof style.scaleFactor === 'number' && style.scaleFactor !== 0) ? style.scaleFactor : 1;
+  let s = (style && style.prefix ? style.prefix : '')
+    + (deg * sf).toFixed(prec) + '°'
     + (style && style.suffix ? style.suffix : '');
+  if (style && style.suppressLeadingZero) s = s.replace(/(^|[^0-9.])0\.(\d)/g, '$1.$2');
+  return s;
 }
 const DOCUMENT_VERSION = 2;
-const WEBCAD_VERSION = '1.19.2';
+const WEBCAD_VERSION = '1.24.3';
 const WEBCAD_BUILD_DATE = '2026-05-18';
 let undoStack = [];   // stack of inverse ops
 let redoStack = [];   // stack of forward ops
@@ -1008,6 +1357,9 @@ let drawWidth = COLOR_BYLAYER;
 let drawDash = COLOR_BYLAYER;
 let fillColor = '#000000';
 let fillAlpha = 0;
+// AutoCAD-style transparency for the next object. Either a 0-90 integer
+// (90 = nearly invisible) or COLOR_BYLAYER to defer to the layer.
+let drawTransparency = COLOR_BYLAYER;
 let polygonSides = 6; // remembered between invocations of the polygon tool
 let _propMatchSourceId = null; // PROPMATCH: id of the source object (re-resolved on use to tolerate undo/edit)
 function _propMatchSourceObj() {
@@ -1017,6 +1369,8 @@ let currentLayer = 0;
 let layers = [
   { name: 'Layer 0', color: '#ffffff', visible: true, lineWidth: 0.5, dash: [] },
   { name: 'Dimensions', color: '#22c55e', visible: true, lineWidth: 0.5, dash: [] },
+  // Construction stays thinner (0.35) — its identity is "guides" so a
+  // hairline is intentional. All other defaults are 1.
   { name: 'Construction', color: '#facc15', visible: true, lineWidth: 0.35, dash: [2, 2] },
 ];
 let showGrid = true;
@@ -1039,6 +1393,12 @@ const prefsDefaults = {
 };
 let prefs = { ...prefsDefaults };
 let orthoEnabled = false;
+// Polar tracking — relaxed Ortho. Snaps the cursor angle (relative to the
+// drawing's last reference point) to the nearest multiple of
+// `polarAngleIncrement` degrees. Mutually exclusive with Ortho: enabling
+// one disables the other (matches AutoCAD's UX).
+let polarEnabled = false;
+let polarAngleIncrement = 45;
 let snapPoint = null;
 /** Dashed extension guides for active apparent-intersection snap (world coords). */
 let _apparentSnapGuides = null;
@@ -1098,8 +1458,10 @@ function resize() {
   canvas.width = area.clientWidth;
   canvas.height = area.clientHeight;
   if (vp.x === 0 && vp.y === 0) {
-    vp.x = canvas.width / 2;
-    vp.y = canvas.height / 2;
+    // First-paint init: canvas size wasn't known when the global vp was
+    // declared. Park the world origin at the lower-left CAD-style default
+    // (kept in _defaultEmptyViewport so the convention has one source).
+    Object.assign(vp, _defaultEmptyViewport());
   }
   _sceneDirty = true;
   redraw();
@@ -2585,12 +2947,39 @@ function projectOntoObj(o, p) {
 }
 
 // Ortho is active either when toggled on (F8) or while Shift is held down.
+// Polar (F10) is a softer alternative that snaps to multiples of
+// polarAngleIncrement instead of strict H/V. Both are mutually exclusive
+// in the UX: turning one on disables the other. Shift forces a temporary
+// hard ortho regardless of which mode is active — useful for the brief
+// "I need an exact axis-aligned segment right now" moments.
 let _shiftHeld = false;
 function applyOrtho(from, to) {
-  if ((!orthoEnabled && !_shiftHeld) || !from) return to;
-  const dx = Math.abs(to.x - from.x), dy = Math.abs(to.y - from.y);
-  return dx > dy ? { x: to.x, y: from.y } : { x: from.x, y: to.y };
+  if (!from) return to;
+  // Hard H/V clamp when explicit Ortho is on OR Shift is held — Shift
+  // always wins so it acts as a momentary override even in polar mode.
+  if (orthoEnabled || _shiftHeld) {
+    const dx = Math.abs(to.x - from.x), dy = Math.abs(to.y - from.y);
+    return dx > dy ? { x: to.x, y: from.y } : { x: from.x, y: to.y };
+  }
+  // Polar tracking: snap the cursor angle to the nearest multiple of
+  // polarAngleIncrement degrees from the reference point. Length is
+  // preserved — only the angle changes. Skip for tools whose click is
+  // a placement / pick rather than a directional endpoint — polar's
+  // "snap angle from reference" doesn't model what they do.
+  if (polarEnabled && !_NO_POLAR_TOOLS.has(currentTool)) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1e-9) return to;
+    const inc = (polarAngleIncrement || 45) * Math.PI / 180;
+    const snapped = Math.round(Math.atan2(dy, dx) / inc) * inc;
+    return { x: from.x + dist * Math.cos(snapped), y: from.y + dist * Math.sin(snapped) };
+  }
+  return to;
 }
+// Tools where polar-tracking is silently disabled: their click defines
+// a placement anchor (text/point/insert/hatch-region) — snapping to a
+// polar angle from a previous click doesn't make sense.
+const _NO_POLAR_TOOLS = new Set(['text', 'mtext', 'point', 'insert', 'hatch']);
 
 // Returns the reference point that ortho should constrain *toward* for the current
 // state, or null if there is no meaningful base.
@@ -2632,8 +3021,20 @@ function setQuickColor(c) {
     }
     return;
   }
+  // Explicit hex pick. Write JUST the color field — don't route through
+  // updateDrawStyle, which would re-read every hidden input and write back
+  // width/dash/fillColor/fillAlpha too. That cross-field write was the
+  // source of the "sometimes changing width changes color too" bug: any
+  // updateDrawStyle call could clobber `drawColor === COLOR_BYLAYER` (a
+  // sentinel string) with the stale hex held in #draw-color's value.
   document.getElementById('draw-color').value = c;
-  updateDrawStyle();
+  if (selected.size > 0) {
+    onStyleInputChange('color', c);
+  } else {
+    drawColor = c;
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+    if (typeof syncDrawingStyleUI === 'function') syncDrawingStyleUI();
+  }
   refreshQuickColorSwatchHighlight(c);
 }
 
@@ -3173,19 +3574,19 @@ function updateDrawStyle() {
   const fillAlphaVal = Number.isFinite(_alphaN) ? Math.max(0, Math.min(1, _alphaN)) : null;
 
   if (selected.size > 0) {
-    // Selection mode: stage the user's edits — don't write through.
-    onStyleInputChange('color', colorVal);
-    // The user editing the number input means they're picking an explicit
-    // width — turn off the ByLayer toggle for that staging.
+    // Selection-mode bleed guard (1.23.0): updateDrawStyle is now reached
+    // only via the legacy hidden form's `oninput`/`onchange` attributes,
+    // and the form itself is `display:none`. The user-visible dropdowns
+    // call onStyleInputChange directly. We therefore only stage when the
+    // calling input carried an explicit signal — width (its own input),
+    // dash (via _dashDropdownPick). Color / fillColor / fillAlpha are
+    // NOT routed through updateDrawStyle anymore: #draw-color has its
+    // own setQuickColor(this.value) handler, and fill UI is gone. The
+    // previous code re-staged all five fields on every keystroke, which
+    // re-introduced the cross-dropdown bleed 1.21.2 set out to fix.
     if (widthVal != null) onStyleInputChange('lineWidth', widthVal);
-    // Only stage dash when ByLayer is off OR the user actually picked from
-    // the dropdown. Same reasoning as the defaults-mode guard below — every
-    // oninput from width/color/alpha re-reads the dropdown, which carries
-    // the layer's resolved dash when ByLayer is on.
     const _curDash = ('dash' in _pendingStyleEdits) ? _pendingStyleEdits.dash : sharedSelectionStyle().dash;
     if (_curDash !== COLOR_BYLAYER || window._dashDropdownPick) onStyleInputChange('dash', dashVal);
-    onStyleInputChange('fillColor', fillColorVal);
-    if (fillAlphaVal != null) onStyleInputChange('fillAlpha', fillAlphaVal);
     return;
   }
 
@@ -3233,6 +3634,22 @@ function toggleByLayerDash() {
   }
   drawDash = (drawDash === COLOR_BYLAYER) ? [] : COLOR_BYLAYER;
   if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+  syncDrawingStyleUI();
+}
+
+// Toggles ByLayer for the stroke color. Mirrors the BL chips on width and
+// dash so the top-toolbar Style group has a uniform ByLayer affordance for
+// all three line-style fields. The legacy color popover still has a BL
+// swatch for the same purpose; this is just a more visible parallel entry.
+function toggleByLayerColor() {
+  if (selected.size > 0) {
+    const cur = ('color' in _pendingStyleEdits) ? _pendingStyleEdits.color : sharedSelectionStyle().color;
+    onStyleInputChange('color', cur === COLOR_BYLAYER ? '#ffffff' : COLOR_BYLAYER);
+    return;
+  }
+  drawColor = (drawColor === COLOR_BYLAYER) ? '#ffffff' : COLOR_BYLAYER;
+  if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+  refreshQuickColorSwatchHighlight(drawColor);
   syncDrawingStyleUI();
 }
 
@@ -3291,9 +3708,9 @@ function onStyleInputChange(field, value) {
 // Compute which style fields are shared across the entire selection. Returns
 // the shared value or null for "mixed" (different objects have different values).
 function sharedSelectionStyle() {
-  let color, lineWidth, dash, fillColor, fillAlpha, layer;
+  let color, lineWidth, dash, fillColor, fillAlpha, layer, transparency;
   let first = true;
-  let mixed = { color: false, lineWidth: false, dash: false, fillColor: false, fillAlpha: false, layer: false };
+  let mixed = { color: false, lineWidth: false, dash: false, fillColor: false, fillAlpha: false, layer: false, transparency: false };
   // Treat 'ByLayer' (string) as its own distinct value — it must not collapse
   // with an empty dash array when comparing for "shared" vs "mixed".
   const dashKey = d => d === COLOR_BYLAYER ? '@BL' : (Array.isArray(d) ? d.join(',') : '');
@@ -3308,6 +3725,7 @@ function sharedSelectionStyle() {
       fillColor = o.fillColor ?? null;
       fillAlpha = o.fillAlpha ?? null;
       layer = o.layer ?? null;
+      transparency = (o.transparency === undefined ? null : o.transparency);
       first = false;
     } else {
       if ((o.color ?? null) !== color) { color = null; mixed.color = true; }
@@ -3317,9 +3735,11 @@ function sharedSelectionStyle() {
       if ((o.fillColor ?? null) !== fillColor) { fillColor = null; mixed.fillColor = true; }
       if ((o.fillAlpha ?? null) !== fillAlpha) { fillAlpha = null; mixed.fillAlpha = true; }
       if ((o.layer ?? null) !== layer) { layer = null; mixed.layer = true; }
+      const ot = o.transparency === undefined ? null : o.transparency;
+      if (ot !== transparency) { transparency = null; mixed.transparency = true; }
     }
   }
-  return { color, lineWidth, dash, fillColor, fillAlpha, layer, mixed };
+  return { color, lineWidth, dash, fillColor, fillAlpha, layer, transparency, mixed };
 }
 
 // Highlights the standard-color swatch that matches the active color (or none on mixed).
@@ -3348,20 +3768,40 @@ function showColorSwatchPopover(anchorEl, opts) {
   closeColorSwatchPopovers();
   const cur = (opts && opts.currentColor) ? String(opts.currentColor).toLowerCase() : '';
   const onPick = (opts && opts.onPick) || (() => {});
+  const includeByLayer = !!(opts && opts.includeByLayer);
+  const isByLayerActive = !!(opts && opts.isByLayer);
   const pop = document.createElement('div');
   pop.className = 'color-swatch-pop';
   pop.style.cssText = 'position:fixed;background:#1a1d23;border:1px solid #3a4050;border-radius:4px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,0.55);z-index:1600;display:grid;grid-template-columns:repeat(5,18px);gap:4px;';
+  // Rows 1–3: 15 colour swatches (5 × 3).
   for (const hex of QUICK_COLORS) {
     const sw = document.createElement('div');
-    const isActive = cur === hex.toLowerCase();
+    const isActive = !isByLayerActive && cur === hex.toLowerCase();
     sw.style.cssText = 'width:18px;height:18px;border:1px solid ' + (isActive ? '#3b82f6' : '#2a3040') + ';border-radius:2px;cursor:pointer;background:' + hex + ';' + (isActive ? 'box-shadow:0 0 0 1px #3b82f6 inset;' : '');
     sw.title = hex;
     sw.addEventListener('click', () => { closeColorSwatchPopovers(); onPick(hex); });
     pop.appendChild(sw);
   }
+  // Row 4: BL on the left (when applicable), Custom… on the right.
+  // The Custom… link spans the remaining columns so the BL swatch sits
+  // naturally next to it instead of dangling alone on a sparse row.
+  if (includeByLayer) {
+    // BL tile takes the active layer's colour as its background, with
+    // contrasting text ("BL" stays legible across light/dark layers).
+    // Keeps the blue border so it still reads as a meta option distinct
+    // from the regular colour swatches.
+    const blBg = safeColor((opts && opts.byLayerColor) || '#888');
+    const blFg = contrastText(blBg);
+    const bl = document.createElement('div');
+    bl.style.cssText = 'grid-column:1;width:18px;height:18px;border:1px solid #3b82f6;border-radius:2px;cursor:pointer;background:' + blBg + ';color:' + blFg + ';font-size:8px;line-height:16px;font-weight:700;text-align:center;letter-spacing:0.5px;margin-top:4px;' + (isByLayerActive ? 'box-shadow:0 0 0 1px #3b82f6 inset;' : '');
+    bl.textContent = 'BL';
+    bl.title = 'ByLayer — inherit color from the object\'s layer (currently ' + blBg + ')';
+    bl.addEventListener('click', () => { closeColorSwatchPopovers(); onPick(COLOR_BYLAYER); });
+    pop.appendChild(bl);
+  }
   const custom = document.createElement('a');
   custom.textContent = 'Custom…';
-  custom.style.cssText = 'grid-column:1/-1;text-align:center;font-size:11px;color:#9cb8ff;cursor:pointer;margin-top:4px;padding:3px;text-decoration:underline;';
+  custom.style.cssText = 'grid-column:' + (includeByLayer ? '2/-1' : '1/-1') + ';text-align:center;font-size:11px;color:#9cb8ff;cursor:pointer;margin-top:4px;padding:3px;text-decoration:underline;';
   custom.addEventListener('click', () => { closeColorSwatchPopovers(); onPick('CUSTOM'); });
   pop.appendChild(custom);
   document.body.appendChild(pop);
@@ -3395,14 +3835,22 @@ function closeColorSwatchPopovers() {
 // existing wiring runs unchanged.
 function openDrawColorPicker(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  const btn = document.getElementById('draw-color-btn');
+  // Prefer the top-toolbar swatch as the popover anchor when the legacy
+  // sidebar one is hidden — otherwise the popover lands at (0, 0).
+  const btn = document.getElementById('tt-color-btn') || document.getElementById('draw-color-btn');
   const hidden = document.getElementById('draw-color');
   if (!btn || !hidden) return;
   if (!hidden._drawBtnSync) {
     hidden._drawBtnSync = true;
     hidden.addEventListener('input', () => {
-      const b = document.getElementById('draw-color-btn');
-      if (b && drawColor !== COLOR_BYLAYER) b.style.background = hidden.value;
+      // Keep both the legacy sidebar swatch and the top-toolbar swatch in
+      // sync with the OS color picker's commits.
+      const sb = document.getElementById('draw-color-btn');
+      const tt = document.getElementById('tt-color-btn');
+      if (drawColor !== COLOR_BYLAYER) {
+        if (sb) sb.style.background = hidden.value;
+        if (tt) tt.style.background = hidden.value;
+      }
     });
   }
   if (drawColor === COLOR_BYLAYER) {
@@ -3410,6 +3858,9 @@ function openDrawColorPicker(ev) {
   }
   showColorSwatchPopover(btn, {
     currentColor: drawColor === COLOR_BYLAYER ? '' : hidden.value,
+    includeByLayer: true,
+    isByLayer: drawColor === COLOR_BYLAYER,
+    byLayerColor: layers[currentLayer]?.color,
     onPick(hex) {
       if (hex === 'CUSTOM') { hidden.click(); return; }
       setQuickColor(hex);
@@ -3450,6 +3901,9 @@ function openFillColorPicker(ev) {
 // Syncs the Drawing Style section to current state. Called on selection
 // changes, after applying edits, on layer add/edit, etc.
 function syncDrawingStyleUI() {
+  // Mirror the global draw-style state onto the top-toolbar controls every
+  // time the hidden sidebar's sync runs. Cheap, idempotent.
+  if (typeof syncTopToolbarStyle === 'function') syncTopToolbarStyle();
   const titleEl = document.getElementById('style-title');
   const layerRow = document.getElementById('style-layer-row');
   const layerSel = document.getElementById('style-layer');
@@ -3568,6 +4022,19 @@ function syncDrawingStyleUI() {
     applyRow.style.display = Object.keys(_pendingStyleEdits).length ? '' : 'none';
     syncByLayerWidthToggle();
     syncByLayerDashToggle();
+    // Mirror the same selection-mode state into the Properties panel's
+    // own editable style rows (if currently rendered). The hidden sidebar
+    // form remains as the source of truth; the props-panel rows are a
+    // user-visible duplicate that shares the same staging store.
+    _syncPropsStyleEdit(sh, eff);
+    // Single-select only: refresh the editable geometry rows + their
+    // derived display spans (length / area / etc.) from the effective
+    // (staged-or-current) values.
+    if (selected.size === 1) {
+      const _selId = [...selected][0];
+      const _selObj = _selId != null ? findObjById(_selId) : null;
+      if (_selObj) _syncPropsGeomEdit(_selObj);
+    }
   } else {
     // Defaults mode.
     titleEl.textContent = 'Drawing Style';
@@ -3621,6 +4088,439 @@ function syncDrawingStyleUI() {
 }
 
 // Commits the staged style edits to every selected object as a single batch op.
+// ============================================================================
+// Properties-panel editable style rows. Generated by updatePropsPanel() and
+// kept in sync by _syncPropsStyleEdit() (called from syncDrawingStyleUI).
+// Wires into the SAME _pendingStyleEdits / applyPendingStyleEdits flow the
+// legacy hidden-sidebar form uses, so the user gets a single Apply button
+// covering everything they touched.
+// ============================================================================
+function _propsStyleEditHTML() {
+  const layerOpts = layers.map((L, i) =>
+    `<option value="${i}">${escAttr(L.name || ('Layer ' + i))}</option>`
+  ).join('') + '<option value="">(mixed)</option>';
+  // Same dropdown shape as the top-toolbar Style group — BL is one of
+  // the options instead of a separate chip. Order matches the top
+  // toolbar: Layer → Color → Line Type → Line Width → Transparency.
+  // All onchange handlers route through the SAME functions
+  // onWidthSelectChange / onDashSelectChange / onTransparencySelectChange
+  // so selection-mode staging and Custom… popovers share one code path
+  // with the top toolbar. The `this` arg lets the Custom popover anchor
+  // to the dropdown that opened it.
+  const trOpts = [];
+  for (let v = 0; v <= 100; v += 10) trOpts.push('<option value="' + v + '">' + v + '</option>');
+  return (
+    '<div class="prop-row" style="border-top:1px solid #2a2e36;margin-top:6px;padding-top:8px;padding-bottom:2px;">'
+    + '<span class="prop-label" style="color:#9aa8be;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600;">Style</span></div>'
+    + '<div class="prop-row"><span class="prop-label" id="props-style-layer-lbl">Layer</span>'
+    + '<select class="prop-input" id="props-style-layer" onchange="onStyleInputChange(\'layer\', this.value)" style="flex:1;min-width:0;">' + layerOpts + '</select></div>'
+    + '<div class="prop-row"><span class="prop-label" id="props-style-color-lbl">Color</span>'
+    + '<button type="button" id="props-style-color-btn" onclick="openPropsStyleColorPicker(event)" title="Pick stroke color (ByLayer is one of the options)" style="width:40px;height:22px;border:1px solid #2a3040;background:#ffffff;cursor:pointer;border-radius:2px;padding:0;"></button></div>'
+    + '<div class="prop-row"><span class="prop-label" id="props-style-dash-lbl">Line Type</span>'
+    + '<select class="prop-input" id="props-style-dash" onchange="onDashSelectChange(this.value, this)" style="flex:1;min-width:0;">'
+    +   '<option value="ByLayer">By Layer</option>'
+    +   '<option value="">Solid</option>'
+    +   '<option value="5,3">Dashed</option>'
+    +   '<option value="2,2">Dotted</option>'
+    +   '<option value="8,3,2,3">DashDot</option>'
+    +   '<option value="12,3">LongDash</option>'
+    + '</select></div>'
+    + '<div class="prop-row"><span class="prop-label" id="props-style-width-lbl">Line Width</span>'
+    + '<select class="prop-input" id="props-style-width" onchange="onWidthSelectChange(this.value, this)" style="flex:1;min-width:0;">'
+    +   '<option value="ByLayer">By Layer</option>'
+    +   '<option value="0.5">0.5</option>'
+    +   '<option value="1">1</option>'
+    +   '<option value="2">2</option>'
+    +   '<option value="3">3</option>'
+    +   '<option value="4">4</option>'
+    +   '<option value="5">5</option>'
+    +   '<option value="__custom__">Custom&hellip;</option>'
+    + '</select></div>'
+    + '<div class="prop-row"><span class="prop-label" id="props-style-trans-lbl">Transparency</span>'
+    + '<select class="prop-input" id="props-style-trans" onchange="onTransparencySelectChange(this.value, this)" style="flex:1;min-width:0;">'
+    +   '<option value="ByLayer">By Layer</option>'
+    +   trOpts.join('')
+    +   '<option value="__custom__">Custom&hellip;</option>'
+    + '</select></div>'
+    + '<div class="prop-row" style="padding-top:4px;padding-bottom:8px;">'
+    + '<button id="props-style-apply-btn" onclick="applyPendingStyleEdits()">Apply changes</button></div>'
+  );
+}
+function _syncPropsStyleEdit(sh, eff) {
+  const layerSel = document.getElementById('props-style-layer');
+  if (!layerSel) return; // panel not rendered yet
+  // Layer
+  const layerEff = eff('layer');
+  layerSel.value = (layerEff === null || layerEff === undefined) ? '' : String(layerEff);
+  _setMixedLabel('props-style-layer-lbl', 'Layer', sh.mixed.layer && !('layer' in _pendingStyleEdits));
+  // Color swatch
+  const colorEff = eff('color');
+  const colorBtn = document.getElementById('props-style-color-btn');
+  if (colorBtn) {
+    if (colorEff === COLOR_BYLAYER || !colorEff) {
+      // Paint with the resolved layer color so the swatch reflects what
+      // ByLayer would actually render. Overlay "BL" in contrast text to
+      // make the ByLayer state legible — same treatment as the top
+      // toolbar's color swatch.
+      const firstId = [...selected][0];
+      const o = firstId != null ? findObjById(firstId) : null;
+      const L = o ? layers[o.layer] : layers[currentLayer];
+      const bg = safeColor(L && L.color ? L.color : '#888');
+      colorBtn.style.background = bg;
+      colorBtn.style.color = contrastText(bg);
+      colorBtn.style.font = '700 8px/16px sans-serif';
+      colorBtn.style.letterSpacing = '0.5px';
+      colorBtn.textContent = 'BL';
+    } else {
+      colorBtn.style.background = safeColor(colorEff);
+      colorBtn.style.color = '';
+      colorBtn.style.font = '';
+      colorBtn.style.letterSpacing = '';
+      colorBtn.textContent = '';
+    }
+  }
+  _setMixedLabel('props-style-color-lbl', 'Color', sh.mixed.color && !('color' in _pendingStyleEdits));
+  // Line Type (dash) dropdown. ByLayer is now a regular option.
+  const dashSel = document.getElementById('props-style-dash');
+  const dashEff = eff('dash');
+  if (dashSel) {
+    if (dashEff === COLOR_BYLAYER) dashSel.value = 'ByLayer';
+    else dashSel.value = Array.isArray(dashEff) ? dashEff.join(',') : '';
+  }
+  _setMixedLabel('props-style-dash-lbl', 'Line Type', sh.mixed.dash && !('dash' in _pendingStyleEdits));
+  // Line Width dropdown — same preset list as the top toolbar. If the
+  // shared value isn't a preset, inject it as a one-off option so the
+  // select can display it.
+  const widthSel = document.getElementById('props-style-width');
+  const widthEff = eff('lineWidth');
+  if (widthSel) {
+    if (widthEff === COLOR_BYLAYER) {
+      widthSel.value = 'ByLayer';
+    } else if (widthEff === null || widthEff === undefined) {
+      widthSel.value = '';
+    } else {
+      const wStr = String(widthEff);
+      const has = Array.from(widthSel.options).some(o => o.value === wStr);
+      if (!has) {
+        const opt = document.createElement('option');
+        opt.value = wStr; opt.textContent = wStr; opt.dataset.custom = '1';
+        const customOpt = Array.from(widthSel.options).find(o => o.value === '__custom__');
+        if (customOpt) widthSel.insertBefore(opt, customOpt);
+        else widthSel.appendChild(opt);
+      }
+      Array.from(widthSel.options).forEach(o => {
+        if (o.dataset.custom && o.value !== wStr) o.remove();
+      });
+      widthSel.value = wStr;
+    }
+  }
+  _setMixedLabel('props-style-width-lbl', 'Line Width', sh.mixed.lineWidth && !('lineWidth' in _pendingStyleEdits));
+  // Transparency dropdown.
+  const transSel = document.getElementById('props-style-trans');
+  const transEff = eff('transparency');
+  if (transSel) {
+    if (transEff === COLOR_BYLAYER) {
+      transSel.value = 'ByLayer';
+    } else if (transEff === null || transEff === undefined) {
+      transSel.value = '0';
+    } else {
+      const tStr = String(transEff);
+      const has = Array.from(transSel.options).some(o => o.value === tStr);
+      if (!has) {
+        const opt = document.createElement('option');
+        opt.value = tStr; opt.textContent = tStr; opt.dataset.custom = '1';
+        const customOpt = Array.from(transSel.options).find(o => o.value === '__custom__');
+        if (customOpt) transSel.insertBefore(opt, customOpt);
+        else transSel.appendChild(opt);
+      }
+      Array.from(transSel.options).forEach(o => {
+        if (o.dataset.custom && o.value !== tStr) o.remove();
+      });
+      transSel.value = tStr;
+    }
+  }
+  _setMixedLabel('props-style-trans-lbl', 'Transparency', sh.mixed.transparency && !('transparency' in _pendingStyleEdits));
+  // Wire the BL ↔ By Layer label toggle on every re-render — the dropdowns
+  // are rebuilt with the panel HTML each time so listeners need re-attaching.
+  _wireByLayerLabelToggle('props-style-dash');
+  _wireByLayerLabelToggle('props-style-width');
+  _wireByLayerLabelToggle('props-style-trans');
+  // Apply button — enabled only when something is staged.
+  const applyBtn = document.getElementById('props-style-apply-btn');
+  if (applyBtn) applyBtn.disabled = Object.keys(_pendingStyleEdits).length === 0;
+}
+function _setMixedLabel(id, base, isMixed) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = base + (isMixed ? ' (mixed)' : '');
+  el.classList.toggle('style-mixed', !!isMixed);
+}
+// Props-panel handlers (parallel the legacy sidebar form's input handlers).
+function onPropsStyleWidthInput(v) {
+  // Strict parse: empty / non-numeric / non-positive → no change.
+  const n = (v === '' ? NaN : parseFloat(v));
+  if (Number.isFinite(n) && n > 0) onStyleInputChange('lineWidth', n);
+}
+function onPropsStyleDashChange(v) {
+  const arr = v ? v.split(',').map(Number) : [];
+  onStyleInputChange('dash', arr);
+}
+function onPropsStyleToggleByLayerWidth() {
+  const cur = ('lineWidth' in _pendingStyleEdits) ? _pendingStyleEdits.lineWidth : sharedSelectionStyle().lineWidth;
+  onStyleInputChange('lineWidth', cur === COLOR_BYLAYER ? 1 : COLOR_BYLAYER);
+}
+function onPropsStyleToggleByLayerDash() {
+  const cur = ('dash' in _pendingStyleEdits) ? _pendingStyleEdits.dash : sharedSelectionStyle().dash;
+  onStyleInputChange('dash', cur === COLOR_BYLAYER ? [] : COLOR_BYLAYER);
+}
+// ============================================================================
+// Editable geometric properties (line / rect / circle so far).
+//
+// Stage edits via the same _pendingStyleEdits store the style edits use, so
+// a single Apply Changes button commits everything together. Derived fields
+// (length, area, etc.) update live as the user types — _syncPropsGeomEdit
+// recomputes them from the staged-or-current values whenever the styling
+// sync runs.
+//
+// Constraint: applyPendingStyleEdits writes the SAME patch to every
+// selected object. That's fine for styles but not for per-object geometry,
+// so editable geometry rows are only rendered when exactly one object is
+// selected. Selection changes clear _pendingStyleEdits anyway (see
+// syncDrawingStyleUI's _lastStyleSelectionSig check) so a stale geometry
+// edit can't leak into a multi-select Apply.
+// ============================================================================
+function _effGeomVal(o, field) {
+  if (!o) return undefined;
+  return (field in _pendingStyleEdits) ? _pendingStyleEdits[field] : o[field];
+}
+// Remove every geometry-field entry from _pendingStyleEdits while leaving
+// style fields (color / lineWidth / dash / transparency / layer / styleId
+// / fill*) intact. Called when grip-drag commits to the model — the
+// drag is the new authoritative geometry, so any staged geometry would
+// just overwrite it on next Apply.
+const _GEOM_FIELDS = ['x','y','x1','y1','x2','y2','w','h','cx','cy','r','rx','ry','sa','ea','angle','rotation','scale'];
+function _clearPendingGeomEdits() {
+  for (const f of _GEOM_FIELDS) delete _pendingStyleEdits[f];
+}
+// Format a coordinate / length value for an EDITABLE input. Rounds the
+// DISPLAY to documentPrecision (matches the unit settings the user
+// configured) and strips trailing zeros via the Number→toString wrap.
+// Note: this rounds the displayed string, NOT the stored value — the
+// model still holds whatever precision the user typed (or whatever the
+// drawing operations produced). When the user actually edits the input,
+// _onPropsGeomInput stages exactly what they type. Tabbing through an
+// input without modifying it leaves the underlying value untouched
+// because syncDrawingStyleUI's setInp helper skips writes when the
+// input is focused.
+function _fmtCoord(v) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return '';
+  return Number(v.toFixed(documentPrecision)).toString();
+}
+// Positive-only geometry fields. A negative value would invert
+// rendering or break hit-testing; zero collapses the shape to a degenerate
+// state. Width / height stay unconstrained (rect renderer honors
+// negative-width as a flipped rect, which AutoCAD also allows).
+const _POSITIVE_GEOM_FIELDS = new Set(['r', 'rx', 'ry', 'scale']);
+function _onPropsGeomInput(field, rawValue) {
+  if (!selected.size) return;
+  // Strict parse: reject empty, partial ("-", "."), and trailing-garbage
+  // input like "100abc" (which parseFloat would happily accept as 100).
+  if (typeof rawValue !== 'string' || rawValue.trim() === '') return;
+  const n = Number(rawValue);
+  if (!Number.isFinite(n)) return;
+  if (_POSITIVE_GEOM_FIELDS.has(field) && n <= 0) return;
+  onStyleInputChange(field, n);
+}
+// Circle's diameter is editable but `r` is the source of truth on the
+// object. Convert d → r at stage time so applyPendingStyleEdits writes
+// the right field. Uses the same strict-parse rule as the other geom
+// handlers — "100abc" / "-" / "." / empty all rejected.
+function _onPropsGeomDiameter(rawValue) {
+  if (!selected.size) return;
+  if (typeof rawValue !== 'string' || rawValue.trim() === '') return;
+  const d = Number(rawValue);
+  if (!Number.isFinite(d) || d <= 0) return;
+  onStyleInputChange('r', d / 2);
+}
+// Angle inputs are shown in degrees but stored in radians on the model.
+// Converts deg → rad and NORMALIZES into [0, 2π). Without normalization,
+// an out-of-range value like 1e20° would stage an absurd radian that
+// hangs downstream code — e.g. the arc renderer's
+// `while (sweep > 2*Math.PI) sweep -= 2*Math.PI;` loop would iterate
+// billions of times. Modular reduction caps that at a single step.
+function _onPropsGeomInputDeg(field, rawValue) {
+  if (!selected.size) return;
+  if (typeof rawValue !== 'string' || rawValue.trim() === '') return;
+  const d = Number(rawValue);
+  if (!Number.isFinite(d)) return;
+  const TAU = 2 * Math.PI;
+  const rad = ((d * Math.PI / 180) % TAU + TAU) % TAU;
+  onStyleInputChange(field, rad);
+}
+// Refresh both the editable input values (when the user isn't typing in
+// them) AND the derived display spans (length / area / etc.) from the
+// effective geometry — staged values overlaying the object's current
+// values. Called from syncDrawingStyleUI after every staging change.
+function _syncPropsGeomEdit(o) {
+  if (!o) return;
+  const $$ = id => document.getElementById(id);
+  // Sets a numeric input's display value rounded to documentPrecision.
+  // Skips when the input is focused so the user's in-progress typing
+  // isn't clobbered by reactive resync.
+  const setInp = (id, val) => {
+    const el = $$(id);
+    if (el && document.activeElement !== el) el.value = _fmtCoord(val);
+  };
+  if (o.type === 'line') {
+    const x1 = _effGeomVal(o, 'x1'), y1 = _effGeomVal(o, 'y1');
+    const x2 = _effGeomVal(o, 'x2'), y2 = _effGeomVal(o, 'y2');
+    setInp('props-geom-x1', x1); setInp('props-geom-y1', y1);
+    setInp('props-geom-x2', x2); setInp('props-geom-y2', y2);
+    const lenEl = $$('props-geom-length');
+    if (lenEl) lenEl.textContent = formatLength(Math.hypot(x2 - x1, y2 - y1));
+    const angEl = $$('props-geom-angle');
+    if (angEl) angEl.textContent = (Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI).toFixed(documentPrecision) + '°';
+  } else if (o.type === 'rect') {
+    const x = _effGeomVal(o, 'x'), y = _effGeomVal(o, 'y');
+    const w = _effGeomVal(o, 'w'), h = _effGeomVal(o, 'h');
+    setInp('props-geom-x', x); setInp('props-geom-y', y);
+    setInp('props-geom-w', w); setInp('props-geom-h', h);
+    const aw = Math.abs(w), ah = Math.abs(h);
+    const areaEl = $$('props-geom-area');
+    if (areaEl) areaEl.textContent = (aw * ah).toFixed(documentPrecision);
+    const periEl = $$('props-geom-peri');
+    if (periEl) periEl.textContent = formatLength(2 * (aw + ah));
+  } else if (o.type === 'circle') {
+    const cx = _effGeomVal(o, 'cx'), cy = _effGeomVal(o, 'cy');
+    const r = _effGeomVal(o, 'r');
+    setInp('props-geom-cx', cx); setInp('props-geom-cy', cy);
+    setInp('props-geom-r', r);
+    // Diameter is derived from r unless the user is editing it directly —
+    // in which case leave their in-progress input alone.
+    setInp('props-geom-diam', r * 2);
+    const areaEl = $$('props-geom-area');
+    if (areaEl) areaEl.textContent = (Math.PI * r * r).toFixed(documentPrecision);
+    const circEl = $$('props-geom-circ');
+    if (circEl) circEl.textContent = formatLength(2 * Math.PI * r);
+  } else if (o.type === 'arc') {
+    const cx = _effGeomVal(o, 'cx'), cy = _effGeomVal(o, 'cy');
+    const r = _effGeomVal(o, 'r');
+    const sa = _effGeomVal(o, 'sa'), ea = _effGeomVal(o, 'ea');
+    setInp('props-geom-cx', cx); setInp('props-geom-cy', cy);
+    setInp('props-geom-r', r);
+    setInp('props-geom-sa', sa * 180 / Math.PI);
+    setInp('props-geom-ea', ea * 180 / Math.PI);
+    // Sweep & arc length follow ccw direction so flipped arcs read right.
+    const ccw = !!_effGeomVal(o, 'ccw');
+    let sweep = (ea - sa);
+    while (sweep > 2 * Math.PI) sweep -= 2 * Math.PI;
+    while (sweep < 0) sweep += 2 * Math.PI;
+    if (ccw) sweep = 2 * Math.PI - sweep;
+    const sweepEl = $$('props-geom-sweep');
+    if (sweepEl) sweepEl.textContent = (sweep * 180 / Math.PI).toFixed(documentPrecision) + '°';
+    const arcLenEl = $$('props-geom-arclen');
+    if (arcLenEl) arcLenEl.textContent = formatLength(r * sweep);
+  } else if (o.type === 'ellipse') {
+    const cx = _effGeomVal(o, 'cx'), cy = _effGeomVal(o, 'cy');
+    const rx = _effGeomVal(o, 'rx'), ry = _effGeomVal(o, 'ry');
+    const ang = _effGeomVal(o, 'angle') || 0;
+    setInp('props-geom-cx', cx); setInp('props-geom-cy', cy);
+    setInp('props-geom-rx', rx); setInp('props-geom-ry', ry);
+    setInp('props-geom-angle', ang * 180 / Math.PI);
+    const areaEl = $$('props-geom-area');
+    if (areaEl) areaEl.textContent = (Math.PI * rx * ry).toFixed(documentPrecision);
+  } else if (o.type === 'ellipse-arc') {
+    const cx = _effGeomVal(o, 'cx'), cy = _effGeomVal(o, 'cy');
+    const rx = _effGeomVal(o, 'rx'), ry = _effGeomVal(o, 'ry');
+    const ang = _effGeomVal(o, 'angle') || 0;
+    const sa = _effGeomVal(o, 'sa'), ea = _effGeomVal(o, 'ea');
+    setInp('props-geom-cx', cx); setInp('props-geom-cy', cy);
+    setInp('props-geom-rx', rx); setInp('props-geom-ry', ry);
+    setInp('props-geom-angle', ang * 180 / Math.PI);
+    setInp('props-geom-sa', sa * 180 / Math.PI);
+    setInp('props-geom-ea', ea * 180 / Math.PI);
+    // Live sweep readout, ccw-aware (same as regular arc).
+    const ccw = !!_effGeomVal(o, 'ccw');
+    let sweep = (ea - sa);
+    while (sweep > 2 * Math.PI) sweep -= 2 * Math.PI;
+    while (sweep < 0) sweep += 2 * Math.PI;
+    if (ccw) sweep = 2 * Math.PI - sweep;
+    const sweepEl = $$('props-geom-sweep');
+    if (sweepEl) sweepEl.textContent = (sweep * 180 / Math.PI).toFixed(documentPrecision) + '°';
+  } else if (o.type === 'point' || o.type === 'text') {
+    const x = _effGeomVal(o, 'x'), y = _effGeomVal(o, 'y');
+    setInp('props-geom-x', x); setInp('props-geom-y', y);
+  } else if (o.type === 'block-insert') {
+    const x = _effGeomVal(o, 'x'), y = _effGeomVal(o, 'y');
+    const scale = _effGeomVal(o, 'scale');
+    const rot = _effGeomVal(o, 'rotation') || 0;
+    setInp('props-geom-x', x); setInp('props-geom-y', y);
+    setInp('props-geom-scale', (typeof scale === 'number' ? scale : 1));
+    setInp('props-geom-rot', rot * 180 / Math.PI);
+  }
+}
+
+function onPropsStyleTransparencyInput(v) {
+  if (typeof v !== 'string' || v.trim() === '') return;
+  // Strict parse — same pattern as the geom handlers. "50abc" no longer
+  // silently stages 50; "-" / "." don't fire mid-typing.
+  const raw = Number(v);
+  if (!Number.isFinite(raw)) return;
+  const n = Math.max(0, Math.min(100, Math.round(raw)));
+  onStyleInputChange('transparency', n);
+}
+function onPropsStyleToggleByLayerTransparency() {
+  const cur = ('transparency' in _pendingStyleEdits) ? _pendingStyleEdits.transparency : sharedSelectionStyle().transparency;
+  onStyleInputChange('transparency', cur === COLOR_BYLAYER ? 0 : COLOR_BYLAYER);
+}
+// Color picker for the props-panel color swatch. Stages onto _pendingStyleEdits
+// instead of writing the default (the legacy sidebar's openDrawColorPicker
+// handles the default-write path).
+function openPropsStyleColorPicker(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const btn = document.getElementById('props-style-color-btn');
+  if (!btn) return;
+  const sh = sharedSelectionStyle();
+  const cur = ('color' in _pendingStyleEdits) ? _pendingStyleEdits.color : sh.color;
+  // For the BL background: prefer the first selected object's layer,
+  // falling back to currentLayer if the selection is empty (defensive —
+  // this picker is only opened from the props-panel which renders when
+  // there IS a selection).
+  let blColor = layers[currentLayer]?.color;
+  for (const id of selected) {
+    const o = findObjById(id);
+    if (o && typeof o.layer === 'number' && layers[o.layer]) {
+      blColor = layers[o.layer].color;
+      break;
+    }
+  }
+  showColorSwatchPopover(btn, {
+    currentColor: (cur === COLOR_BYLAYER || !cur) ? '' : cur,
+    includeByLayer: true,
+    isByLayer: cur === COLOR_BYLAYER,
+    byLayerColor: blColor,
+    onPick(hex) {
+      if (hex === 'CUSTOM') {
+        // Open the OS color picker via a temporary input and stage the chosen
+        // value. The hidden #draw-color input doubles as the default-write
+        // surface; using a fresh one-shot input keeps these flows distinct.
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.style.cssText = 'position:fixed;left:-9999px;';
+        document.body.appendChild(inp);
+        inp.addEventListener('input', () => {
+          onStyleInputChange('color', inp.value);
+          inp.remove();
+        });
+        inp.click();
+        return;
+      }
+      // 'ByLayer' sentinel mapped through the swatch popover too.
+      onStyleInputChange('color', hex === COLOR_BYLAYER ? COLOR_BYLAYER : hex);
+    },
+  });
+}
+
 function applyPendingStyleEdits() {
   if (!selected.size) { _pendingStyleEdits = {}; syncDrawingStyleUI(); return; }
   const patch = {};
@@ -3636,7 +4536,25 @@ function applyPendingStyleEdits() {
   }
   if (!Object.keys(patch).length) { _pendingStyleEdits = {}; syncDrawingStyleUI(); return; }
   const ops = [];
-  for (const id of selected) if (findObjById(id)) ops.push({ kind: 'mutate', id, patch });
+  // Per-object patch filtering: styleId is only meaningful on dims/leaders,
+  // and writing it to a line/rect/circle would leave a stray field on
+  // objects that don't use it. The dim-style picker is only rendered for
+  // all-dim selections, but a future selection-set leak shouldn't be
+  // able to scribble styleId onto unrelated geometry.
+  for (const id of selected) {
+    const o = findObjById(id);
+    if (!o) continue;
+    let objPatch = patch;
+    if ('styleId' in patch) {
+      const isDimLike = (o.type && o.type.startsWith('dim')) || o.type === 'leader';
+      if (!isDimLike) {
+        objPatch = { ...patch };
+        delete objPatch.styleId;
+        if (!Object.keys(objPatch).length) continue;
+      }
+    }
+    ops.push({ kind: 'mutate', id, patch: objPatch });
+  }
   if (ops.length) runOp({ kind: 'batch', ops });
   _pendingStyleEdits = {};
   redraw();
@@ -3669,6 +4587,9 @@ function makeObj(type, props) {
     color: isDim ? COLOR_BYLAYER : drawColor,
     lineWidth: drawWidth, dash: dashSeed,
     fillColor: fillColor, fillAlpha: fillAlpha,
+    // AutoCAD-style per-object transparency. 0 = opaque (default),
+    // 90 ≈ near-invisible, or COLOR_BYLAYER to inherit from the layer.
+    transparency: drawTransparency,
   };
   if (isDim) base.styleId = currentDimStyleId || 'standard';
   return clampObjectLayer(Object.assign(base, props || {}));
@@ -3821,6 +4742,11 @@ async function doNew() {
   _fcPickedPieces = []; _fcHoverPiece = null;
   _apparentSnapGuides = null; _snapApparentPrims = null;
   _propMatchSourceId = null;
+  // Defensive: the early-return guard above refuses doNew while a block
+  // edit is active, so this is unreachable today. Cleared anyway so a
+  // future change to the guard (e.g. "force-commit on doNew") doesn't
+  // leak a stale banner / blockId reference.
+  _blockEditState = null;
   _hatchPickRegions = []; _hatchPickPreview = null;
   _hatchPreview = null;
   _gripDrag = null; _gripHover = null;
@@ -3860,6 +4786,11 @@ async function doNew() {
   // Drop zoom history — it points at viewport snapshots from the prior drawing
   // and would jump to empty space (or stale positions) on Zoom Previous.
   _zoomHistory.length = 0;
+  // Reset viewport so a fresh drawing starts with world origin parked near
+  // the lower-left at 1:1, not at whatever pan/scale the prior session left
+  // behind.
+  vp = _defaultEmptyViewport();
+  if (typeof updateZoomDisplay === 'function') updateZoomDisplay();
   _sceneDirty = true;
   rebuildLayersSidebar();
   syncDrawingStyleUI();
@@ -3895,6 +4826,21 @@ function escAttr(s) {
 // or extra declarations.
 function safeColor(c) {
   return (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c)) ? c : '#cccccc';
+}
+// Pick black or white text for legibility on top of `hex`. Uses the
+// standard luminance formula (0.299·R + 0.587·G + 0.114·B). The 0.55
+// threshold is biased slightly toward picking black so mid-tone backgrounds
+// (e.g. #888888) get black text — which reads cleaner on grays.
+function contrastText(hex) {
+  if (typeof hex !== 'string') return '#ffffff';
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if (h.length !== 6 && h.length !== 8) return '#ffffff';
+  const r = parseInt(h.slice(0, 2), 16) / 255;
+  const g = parseInt(h.slice(2, 4), 16) / 255;
+  const b = parseInt(h.slice(4, 6), 16) / 255;
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  return lum > 0.55 ? '#000000' : '#ffffff';
 }
 function safeFilename(name) {
   const s = (name || 'drawing').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -7150,6 +8096,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'F3') { e.preventDefault(); toggleOsnap(); }
   if (e.key === 'F8') { e.preventDefault(); toggleOrtho(); }
+  if (e.key === 'F10') { e.preventDefault(); togglePolar(); }
   if (e.key === 'F9') { e.preventDefault(); toggleSnap(); }
 });
 
@@ -7692,6 +8639,12 @@ function _gripDragCommit() {
   const companions = _gripDrag.companions || [];
   _gripDrag = null;
   if (!o || !orig) { redraw(); return; }
+  // Clear any staged geometry edits on the same selection — the drag is
+  // the authoritative new geometry, and a stale `_pendingStyleEdits.x1`
+  // would otherwise overwrite the dragged value on the next Apply
+  // Changes. Style edits (color / width / dash / transparency / styleId
+  // / layer) are unaffected; the user can still Apply those.
+  _clearPendingGeomEdits();
   if (multi) {
     const ops = [];
     const op0 = _diffAndRollback(o, orig);
@@ -8239,10 +9192,15 @@ function drawObj(o, isSel, isHover) {
   // selection/edit. The globalAlpha wrapper is multiplicative, so any inner
   // ctx.save/globalAlpha calls in the specialized renderers (drawHatch,
   // drawDim*, etc.) compose correctly.
+  // Per-object transparency (AutoCAD-style) also multiplies here, so the
+  // two effects compose: a locked + 50% transparent object renders at
+  // 0.4 × 0.5 = 0.2 alpha.
   const locked = isObjectOnLockedLayer(o);
-  if (locked) {
+  const tAlpha = transparencyToAlpha(effectiveTransparency(o));
+  if (locked || tAlpha < 1) {
     ctx.save();
-    ctx.globalAlpha *= 0.4;
+    if (locked) ctx.globalAlpha *= 0.4;
+    if (tAlpha < 1) ctx.globalAlpha *= tAlpha;
     try { _drawObjInner(o, isSel, isHover); }
     finally { ctx.restore(); }
     return;
@@ -8261,7 +9219,11 @@ function _drawObjInner(o, isSel, isHover) {
   if (o.type === 'block-insert') { drawBlockInsert(o, isSel, isHover); return; }
 
   ctx.save();
-  const baseWidth = effectiveLineWidth(o) * Math.min(vp.scale, 4);
+  // 1-px screen floor — keeps hairlines from vanishing at low zoom. baseWidth
+  // is in screen pixels (the on-canvas stroke is `baseWidth * scaleInv` below
+  // with scaleInv = 1/vp.scale, which cancels the world-to-screen scale and
+  // leaves baseWidth pixels of ink).
+  const baseWidth = Math.max(effectiveLineWidth(o) * Math.min(vp.scale, 4), 1);
   const haloAlpha = isSel ? 0.95 : (isHover ? 0.7 : 0);
   const haloExtra = isSel ? 5 : (isHover ? 4 : 0);
   // Distinct hues so a selected (orange) object can't be mistaken for a hover
@@ -8427,6 +9389,24 @@ function drawArrowStyled(cx, cy, toX, toY, style) {
     ctx.stroke();
     return;
   }
+  if (kind === 'arch-tick') {
+    // Architectural tick: heavier, slightly longer 45° slash typical of
+    // architectural drafting. Temporarily bumps the stroke weight so the
+    // tick reads as bold against the dim line itself.
+    const half = size * 0.75;
+    const tcos = Math.cos(angle - Math.PI / 4), tsin = Math.sin(angle - Math.PI / 4);
+    const prevWidth = ctx.lineWidth;
+    const prevCap = ctx.lineCap;
+    ctx.lineWidth = Math.max(prevWidth * 2.5, 1.6);
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(cx - tcos * half, cy - tsin * half);
+    ctx.lineTo(cx + tcos * half, cy + tsin * half);
+    ctx.stroke();
+    ctx.lineWidth = prevWidth;
+    ctx.lineCap = prevCap;
+    return;
+  }
   if (kind === 'dot') {
     const r = Math.max(1.5, size * 0.32);
     ctx.beginPath();
@@ -8457,6 +9437,45 @@ function drawArrowStyled(cx, cy, toX, toY, style) {
  *  label visibly far from the line. */
 function dimTextScreenGap(style) {
   return style.textGap + (style.lineWidth || 1);
+}
+
+/** Convenience: 'centered' means the dim line is split around the text and
+ *  the text sits ON the line (no above-line gap). Default 'above' keeps the
+ *  legacy renderer's behaviour (line uninterrupted, text gap pixels above). */
+function dimTextIsCentered(style) {
+  return (style && style.textPlacement) === 'centered';
+}
+/** Half-width plus padding of the gap a centered label leaves in the dim
+ *  line. The caller stops the line on each side of the text center by this
+ *  amount. tw = pre-measured text width in canvas pixels. */
+function dimCenteredHalfGap(style, tw) {
+  return tw / 2 + Math.max(3, (style.textGap || 4));
+}
+/** Stroke a centered split: a line from (ax,ay) → (bx,by) split symmetrically
+ *  around midpoint (mx,my). The unit vector (ux,uy) is the line's direction;
+ *  halfGap is the canvas-pixel half-width of the text gap. If the line is
+ *  shorter than 2×halfGap (text wouldn't fit), drops to a single un-split
+ *  segment so the centered preview doesn't disappear. */
+function strokeCenteredSplit(ax, ay, bx, by, mx, my, ux, uy, halfGap) {
+  const span = Math.hypot(bx - ax, by - ay);
+  if (span <= halfGap * 2 + 2) {
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(ax, ay); ctx.lineTo(mx - ux * halfGap, my - uy * halfGap);
+  ctx.moveTo(mx + ux * halfGap, my + uy * halfGap); ctx.lineTo(bx, by);
+  ctx.stroke();
+}
+/** Center label on the dim line itself (no above-line gap). Used by the
+ *  'centered' textPlacement mode. Caller is responsible for splitting the
+ *  underlying line via strokeCenteredSplit; this just renders text. */
+function dimFillTextCentered(ctx, label, cx, cy, style, color) {
+  ctx.fillStyle = color;
+  ctx.font = style.textHeight + 'px Courier New';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx, cy);
 }
 
 function dimTextWorldGap(style) {
@@ -8821,15 +9840,23 @@ function drawDimLinear(o, sel) {
     const lineSpan = Math.abs(p2s.x - p1s.x);
     const textFits = tw + 2 * arrowSize + 4 <= lineSpan;
     const upY = dimY > p1s.y ? -1 : 1; // direction extension lines run from origin → past dim line
+    const centered = dimTextIsCentered(style);
     ctx.beginPath();
     ctx.moveTo(p1s.x, p1s.y - exo * upY); ctx.lineTo(p1s.x, dimY + exe * upY);
     ctx.moveTo(p2s.x, p2s.y - exo * upY); ctx.lineTo(p2s.x, dimY + exe * upY);
-    ctx.moveTo(p1s.x, dimY); ctx.lineTo(p2s.x, dimY);
     ctx.stroke();
+    // Dim line itself — drawn whole, or split around the centered label.
+    if (textFits && centered) {
+      const mx = (p1s.x + p2s.x) / 2;
+      strokeCenteredSplit(p1s.x, dimY, p2s.x, dimY, mx, dimY, p2s.x >= p1s.x ? 1 : -1, 0, dimCenteredHalfGap(style, tw));
+    } else {
+      ctx.beginPath(); ctx.moveTo(p1s.x, dimY); ctx.lineTo(p2s.x, dimY); ctx.stroke();
+    }
     if (textFits) {
       drawArrowStyled(p1s.x, dimY, p2s.x, dimY, style);
       drawArrowStyled(p2s.x, dimY, p1s.x, dimY, style);
-      dimFillTextHorizontal(ctx, labelText, (p1s.x + p2s.x) / 2, dimY, style, textColor);
+      if (centered) dimFillTextCentered(ctx, labelText, (p1s.x + p2s.x) / 2, dimY, style, textColor);
+      else dimFillTextHorizontal(ctx, labelText, (p1s.x + p2s.x) / 2, dimY, style, textColor);
     } else {
       // Outside mode for linear h: arrows point inward FROM outside the
       // span, label floats past one end. Use offs.x to decide which side
@@ -8864,18 +9891,32 @@ function drawDimLinear(o, sel) {
     const lineSpan = Math.abs(p2s.y - p1s.y);
     const textFits = tw + 2 * arrowSize + 4 <= lineSpan;
     const rightX = dimX > p1s.x ? -1 : 1;
+    const centered = dimTextIsCentered(style);
     ctx.beginPath();
     ctx.moveTo(p1s.x - exo * rightX, p1s.y); ctx.lineTo(dimX + exe * rightX, p1s.y);
     ctx.moveTo(p2s.x - exo * rightX, p2s.y); ctx.lineTo(dimX + exe * rightX, p2s.y);
-    ctx.moveTo(dimX, p1s.y); ctx.lineTo(dimX, p2s.y);
     ctx.stroke();
+    if (textFits && centered) {
+      const my = (p1s.y + p2s.y) / 2;
+      strokeCenteredSplit(dimX, p1s.y, dimX, p2s.y, dimX, my, 0, p2s.y >= p1s.y ? 1 : -1, dimCenteredHalfGap(style, tw));
+    } else {
+      ctx.beginPath(); ctx.moveTo(dimX, p1s.y); ctx.lineTo(dimX, p2s.y); ctx.stroke();
+    }
     if (textFits) {
       drawArrowStyled(dimX, p1s.y, dimX, p2s.y, style);
       drawArrowStyled(dimX, p2s.y, dimX, p1s.y, style);
       const my = (p1s.y + p2s.y) / 2;
-      ctx.save(); ctx.translate(dimX, my); ctx.rotate(-Math.PI / 2);
-      dimFillTextVerticalLocal(ctx, labelText, style, textColor);
-      ctx.restore();
+      if (centered) {
+        // Vertical dim: centered text is still drawn rotated so it reads
+        // along the line direction (matches the non-centered legacy path).
+        ctx.save(); ctx.translate(dimX, my); ctx.rotate(-Math.PI / 2);
+        dimFillTextCentered(ctx, labelText, 0, 0, style, textColor);
+        ctx.restore();
+      } else {
+        ctx.save(); ctx.translate(dimX, my); ctx.rotate(-Math.PI / 2);
+        dimFillTextVerticalLocal(ctx, labelText, style, textColor);
+        ctx.restore();
+      }
     } else {
       const mid = (p1s.y + p2s.y) / 2;
       const topEnd = Math.min(p1s.y, p2s.y);
@@ -8915,10 +9956,11 @@ function drawDimAligned(o, sel) {
   const q1 = { x: p1s.x + nx * d, y: p1s.y + ny * d };
   const q2 = { x: p2s.x + nx * d, y: p2s.y + ny * d };
   const dist = Math.hypot(o.p2.x - o.p1.x, o.p2.y - o.p1.y);
+  // Extension lines (origin → past dim line). Dim line itself is drawn
+  // below — possibly split if textPlacement === 'centered'.
   ctx.beginPath();
   ctx.moveTo(p1s.x, p1s.y); ctx.lineTo(q1.x, q1.y);
   ctx.moveTo(p2s.x, p2s.y); ctx.lineTo(q2.x, q2.y);
-  ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y);
   ctx.stroke();
   // Cursor projection along p1 → p2 axis decides "inside" vs "outside" arrows.
   const tProj = ((offs.x - p1s.x) * ux + (offs.y - p1s.y) * uy) / len;
@@ -8931,6 +9973,16 @@ function drawDimAligned(o, sel) {
   const arrowSize = style.arrowSize || 7;
   const textFits = tw + 2 * arrowSize + 4 <= lineSpan;
   const inside = insideByCursor && textFits;
+  const centered = dimTextIsCentered(style);
+  // Dim line. Centered-text mode splits it around the label; otherwise solid.
+  const mx0 = (q1.x + q2.x) / 2, my0 = (q1.y + q2.y) / 2;
+  if (inside && centered) {
+    // Unit vector along the dim line in screen space — q's already lie on it.
+    const lx = (q2.x - q1.x) / lineSpan, ly = (q2.y - q1.y) / lineSpan;
+    strokeCenteredSplit(q1.x, q1.y, q2.x, q2.y, mx0, my0, lx, ly, dimCenteredHalfGap(style, tw));
+  } else {
+    ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
+  }
   if (inside) {
     drawArrowStyled(q1.x, q1.y, q2.x, q2.y, style);  // wings inside, tip at q1
     drawArrowStyled(q2.x, q2.y, q1.x, q1.y, style);  // wings inside, tip at q2
@@ -8939,11 +9991,41 @@ function drawDimAligned(o, sel) {
     drawArrowStyled(q1.x, q1.y, 2 * q1.x - q2.x, 2 * q1.y - q2.y, style);
     drawArrowStyled(q2.x, q2.y, 2 * q2.x - q1.x, 2 * q2.y - q1.y, style);
   }
-  const mx = (q1.x + q2.x) / 2, my = (q1.y + q2.y) / 2;
+  const mx = mx0, my = my0;
   let rot = Math.atan2(dy, dx);
   if (rot > Math.PI / 2 || rot < -Math.PI / 2) rot += Math.PI; // keep text upright
   if (inside) {
-    dimFillTextAlignedAt(ctx, labelText, mx, my, nx, ny, style, textCol);
+    if (centered) {
+      // 'centered' aligned dim: render the label rotated to follow the line
+      // but anchored ON the midpoint of the split — textOrientation 'horizontal'
+      // overrides the rotation and draws it horizontal regardless.
+      const horizontal = (style.textOrientation === 'horizontal');
+      ctx.save();
+      ctx.translate(mx, my);
+      if (!horizontal) ctx.rotate(rot);
+      dimFillTextCentered(ctx, labelText, 0, 0, style, textCol);
+      ctx.restore();
+    } else {
+      // textOrientation 'horizontal' also overrides the above-line aligned
+      // text — draw it horizontally above the midpoint.
+      if (style.textOrientation === 'horizontal') {
+        const gap = dimTextScreenGap(style);
+        // Offset perpendicular to dim line toward the offset side (nx, ny is
+        // already that perpendicular). dy on screen grows downward so the
+        // 'gap' direction is whichever side `d` projects positive on.
+        const sgn = d >= 0 ? -1 : 1;
+        const off = gap * sgn;
+        ctx.save();
+        ctx.fillStyle = textCol;
+        ctx.font = style.textHeight + 'px Courier New';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(labelText, mx + nx * off, my + ny * off);
+        ctx.restore();
+      } else {
+        dimFillTextAlignedAt(ctx, labelText, mx, my, nx, ny, style, textCol);
+      }
+    }
   } else {
     // Outside mode: leader is a single continuous line on the dim line itself,
     // from the arrow tip (q1 or q2) outward along the dim direction, past the
@@ -9540,25 +10622,31 @@ function drawPreview() {
     ctx.restore();
     // Final-stage ghost: full dimension that follows the cursor
     let ghost = null;
+    // Tag every dim ghost with the current dim style so the preview reflects
+    // what the placed object will look like. Without `styleId`, getDimStyle()
+    // falls back to 'standard' and the user sees the wrong arrow heads /
+    // text size / extension offsets — confusing because every committed dim
+    // (which goes through makeObj) does pick up currentDimStyleId.
+    const _ghostStyleId = currentDimStyleId || 'standard';
     if (currentTool === 'dim' && dimStep === 2 && dimData.mode === 'points' && dimData.p1 && dimData.p2) {
       const h1 = dimData.p1Host, h2 = dimData.p2Host;
       if (h1?.kind === 'circular' && h2?.kind === 'circular' && h1.objId != null && h1.objId === h2.objId) {
         const o = findObjById(h1.objId);
         if (o) {
           const isRadius = h1.role === 'center' || h2.role === 'center';
-          ghost = { type: isRadius ? 'dim-radius' : 'dim-diameter', cx: o.cx, cy: o.cy, r: o.r, lp: previewPt, color: '#facc15' };
+          ghost = { type: isRadius ? 'dim-radius' : 'dim-diameter', cx: o.cx, cy: o.cy, r: o.r, lp: previewPt, color: '#facc15', styleId: _ghostStyleId };
         }
       }
       if (!ghost) {
         const { type, orient } = inferSmartDimPlacement(dimData.p1, dimData.p2, previewPt);
-        ghost = { type, p1: dimData.p1, p2: dimData.p2, offset: previewPt, color: '#facc15' };
+        ghost = { type, p1: dimData.p1, p2: dimData.p2, offset: previewPt, color: '#facc15', styleId: _ghostStyleId };
         if (orient) ghost.orient = orient;
       }
     } else if (currentTool === 'dim' && dimData.mode === 'diameter' && dimStep === 1 && dimData.arc) {
       const a = dimData.arc;
-      ghost = { type: 'dim-diameter', cx: a.cx, cy: a.cy, r: a.r, lp: previewPt, color: '#facc15' };
+      ghost = { type: 'dim-diameter', cx: a.cx, cy: a.cy, r: a.r, lp: previewPt, color: '#facc15', styleId: _ghostStyleId };
     } else if ((currentTool === 'dim-linear' || currentTool === 'dim-aligned') && dimStep === 2 && dimData.p1 && dimData.p2) {
-      ghost = { type: currentTool, p1: dimData.p1, p2: dimData.p2, offset: previewPt, color: '#facc15' };
+      ghost = { type: currentTool, p1: dimData.p1, p2: dimData.p2, offset: previewPt, color: '#facc15', styleId: _ghostStyleId };
     } else if (currentTool === 'dim-angular' && dimStep === 2 && dimData.l1 && dimData.l2 && dimData.v) {
       // Pick which endpoint of each line is "on the cursor side" so the preview
       // matches what'll be committed.
@@ -9577,10 +10665,11 @@ function drawPreview() {
         p1: pickRay(dimData.l1), v, p2: pickRay(dimData.l2),
         offset: previewPt, color: '#facc15',
         l1: dimData.l1, l2: dimData.l2,
+        styleId: _ghostStyleId,
       };
     } else if ((currentTool === 'dim-radius' || currentTool === 'dim-diameter') && dimStep === 1 && dimData.arc) {
       const a = dimData.arc;
-      ghost = { type: currentTool, cx: a.cx, cy: a.cy, r: a.r, lp: previewPt, color: '#facc15' };
+      ghost = { type: currentTool, cx: a.cx, cy: a.cy, r: a.r, lp: previewPt, color: '#facc15', styleId: _ghostStyleId };
     }
     if (ghost) drawObj(ghost, false);
     return;
@@ -9992,50 +11081,134 @@ function updatePropsPanel() {
       const sOpts = dimStyles.map(s => `<option value="${escAttr(s.id)}"${s.id === topStyle ? ' selected' : ''}>${escAttr(s.name || s.id)}</option>`).join('');
       html += `<div class="prop-row"><span class="prop-label">Style</span><select class="prop-input" id="prop-dimstyle-select" onchange="onPropDimStyleChange(this.value)" style="flex:1;min-width:0;">${sOpts}</select></div>`;
     }
+    // Multi-select: also expose editable layer/color/width/dash so the
+    // user can re-style the batch with one Apply.
+    html += _propsStyleEditHTML();
     panel.innerHTML = html;
+    // sync the inputs now that they're in the DOM
+    syncDrawingStyleUI();
     return;
   }
   const id = [...selected][0];
   const o = findObjById(id);
   if (!o) return;
   let html = `<div class="prop-row"><span class="prop-label">Type</span><span class="prop-val">${escAttr(typeLabel(o.type))}</span></div>`;
-  // Layer is now editable via the Drawing Style section's dual-purpose form (with staged Apply); display read-only here.
-  const layerName = (layers[o.layer]?.name) || ('Layer ' + o.layer);
-  html += `<div class="prop-row"><span class="prop-label">Layer</span><span class="prop-val">${escAttr(layerName)}</span></div>`;
+  // Layer used to be shown read-only here; it's now in the editable Style
+  // section below, so the duplicate row was removed to avoid redundancy.
   switch (o.type) {
-    case 'line':
-      html += `<div class="prop-row"><span class="prop-label">Length</span><span class="prop-val">${formatLength(Math.hypot(o.x2-o.x1,o.y2-o.y1))}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Angle</span><span class="prop-val">${(Math.atan2(o.y2-o.y1,o.x2-o.x1)*180/Math.PI).toFixed(documentPrecision)}\u00b0</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">X1,Y1</span><span class="prop-val">${formatLength(o.x1)}, ${formatLength(o.y1)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">X2,Y2</span><span class="prop-val">${formatLength(o.x2)}, ${formatLength(o.y2)}</span></div>`;
+    case 'line': {
+      // Editable endpoints + read-only derived length & angle. Edits go
+      // through _pendingStyleEdits \u2192 Apply Changes (same staging flow as
+      // the style edits below). Initial input values are rounded to
+      // documentPrecision via _fmtCoord \u2014 display-only, the underlying
+      // model values keep their full precision.
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      html += `<div class="prop-row"><span class="prop-label">X1</span><input id="props-geom-x1" ${_attrs} value="${_fmtCoord(o.x1)}" ${_ig('x1')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y1</span><input id="props-geom-y1" ${_attrs} value="${_fmtCoord(o.y1)}" ${_ig('y1')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">X2</span><input id="props-geom-x2" ${_attrs} value="${_fmtCoord(o.x2)}" ${_ig('x2')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y2</span><input id="props-geom-y2" ${_attrs} value="${_fmtCoord(o.y2)}" ${_ig('y2')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Length</span><span class="prop-val" id="props-geom-length">${formatLength(Math.hypot(o.x2 - o.x1, o.y2 - o.y1))}</span></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Angle</span><span class="prop-val" id="props-geom-angle">${(Math.atan2(o.y2 - o.y1, o.x2 - o.x1) * 180 / Math.PI).toFixed(documentPrecision)}\u00b0</span></div>`;
       break;
-    case 'rect':
-      html += `<div class="prop-row"><span class="prop-label">Width</span><span class="prop-val">${formatLength(Math.abs(o.w))}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Height</span><span class="prop-val">${formatLength(Math.abs(o.h))}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Area</span><span class="prop-val">${(Math.abs(o.w)*Math.abs(o.h)).toFixed(documentPrecision)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Perimeter</span><span class="prop-val">${formatLength(2*(Math.abs(o.w)+Math.abs(o.h)))}</span></div>`;
+    }
+    case 'rect': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      const aw = Math.abs(o.w), ah = Math.abs(o.h);
+      html += `<div class="prop-row"><span class="prop-label">X</span><input id="props-geom-x" ${_attrs} value="${_fmtCoord(o.x)}" ${_ig('x')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y</span><input id="props-geom-y" ${_attrs} value="${_fmtCoord(o.y)}" ${_ig('y')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Width</span><input id="props-geom-w" ${_attrs} value="${_fmtCoord(o.w)}" ${_ig('w')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Height</span><input id="props-geom-h" ${_attrs} value="${_fmtCoord(o.h)}" ${_ig('h')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Area</span><span class="prop-val" id="props-geom-area">${(aw * ah).toFixed(documentPrecision)}</span></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Perimeter</span><span class="prop-val" id="props-geom-peri">${formatLength(2 * (aw + ah))}</span></div>`;
       break;
-    case 'circle':
-      html += `<div class="prop-row"><span class="prop-label">Radius</span><span class="prop-val">${formatLength(o.r)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Diameter</span><span class="prop-val">${formatLength(o.r*2)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Area</span><span class="prop-val">${(Math.PI*o.r*o.r).toFixed(documentPrecision)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Circumf.</span><span class="prop-val">${formatLength(Math.PI*o.r*2)}</span></div>`;
+    }
+    case 'circle': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      html += `<div class="prop-row"><span class="prop-label">Center X</span><input id="props-geom-cx" ${_attrs} value="${_fmtCoord(o.cx)}" ${_ig('cx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Center Y</span><input id="props-geom-cy" ${_attrs} value="${_fmtCoord(o.cy)}" ${_ig('cy')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Radius</span><input id="props-geom-r" ${_attrs} value="${_fmtCoord(o.r)}" min="0" ${_ig('r')}></div>`;
+      // Diameter is editable as a convenience \u2014 the staged field is still
+      // r, computed via _onPropsGeomDiameter.
+      html += `<div class="prop-row"><span class="prop-label">Diameter</span><input id="props-geom-diam" ${_attrs} value="${_fmtCoord(o.r * 2)}" min="0" oninput="_onPropsGeomDiameter(this.value)"></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Area</span><span class="prop-val" id="props-geom-area">${(Math.PI * o.r * o.r).toFixed(documentPrecision)}</span></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Circumf.</span><span class="prop-val" id="props-geom-circ">${formatLength(Math.PI * o.r * 2)}</span></div>`;
       break;
-    case 'arc':
-      html += `<div class="prop-row"><span class="prop-label">Radius</span><span class="prop-val">${formatLength(o.r)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Start°</span><span class="prop-val">${(o.sa*180/Math.PI).toFixed(documentPrecision)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">End°</span><span class="prop-val">${(o.ea*180/Math.PI).toFixed(documentPrecision)}</span></div>`;
+    }
+    case 'arc': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _igDeg = (k) => `oninput="_onPropsGeomInputDeg('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      let sweep = (o.ea - o.sa);
+      while (sweep > 2 * Math.PI) sweep -= 2 * Math.PI;
+      while (sweep < 0) sweep += 2 * Math.PI;
+      if (o.ccw) sweep = 2 * Math.PI - sweep;
+      html += `<div class="prop-row"><span class="prop-label">Center X</span><input id="props-geom-cx" ${_attrs} value="${_fmtCoord(o.cx)}" ${_ig('cx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Center Y</span><input id="props-geom-cy" ${_attrs} value="${_fmtCoord(o.cy)}" ${_ig('cy')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Radius</span><input id="props-geom-r" ${_attrs} value="${_fmtCoord(o.r)}" min="0" ${_ig('r')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Start°</span><input id="props-geom-sa" ${_attrs} value="${_fmtCoord(o.sa * 180 / Math.PI)}" ${_igDeg('sa')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">End°</span><input id="props-geom-ea" ${_attrs} value="${_fmtCoord(o.ea * 180 / Math.PI)}" ${_igDeg('ea')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Sweep</span><span class="prop-val" id="props-geom-sweep">${(sweep * 180 / Math.PI).toFixed(documentPrecision)}°</span></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Arc Length</span><span class="prop-val" id="props-geom-arclen">${formatLength(o.r * sweep)}</span></div>`;
       break;
-    case 'ellipse':
-      html += `<div class="prop-row"><span class="prop-label">Rx</span><span class="prop-val">${formatLength(o.rx)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Ry</span><span class="prop-val">${formatLength(o.ry)}</span></div>`;
+    }
+    case 'ellipse': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _igDeg = (k) => `oninput="_onPropsGeomInputDeg('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      const ang = o.angle || 0;
+      html += `<div class="prop-row"><span class="prop-label">Center X</span><input id="props-geom-cx" ${_attrs} value="${_fmtCoord(o.cx)}" ${_ig('cx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Center Y</span><input id="props-geom-cy" ${_attrs} value="${_fmtCoord(o.cy)}" ${_ig('cy')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Rx</span><input id="props-geom-rx" ${_attrs} value="${_fmtCoord(o.rx)}" min="0" ${_ig('rx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Ry</span><input id="props-geom-ry" ${_attrs} value="${_fmtCoord(o.ry)}" min="0" ${_ig('ry')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Rotation°</span><input id="props-geom-angle" ${_attrs} value="${_fmtCoord(ang * 180 / Math.PI)}" ${_igDeg('angle')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Area</span><span class="prop-val" id="props-geom-area">${(Math.PI * o.rx * o.ry).toFixed(documentPrecision)}</span></div>`;
       break;
-    case 'ellipse-arc':
-      html += `<div class="prop-row"><span class="prop-label">Rx</span><span class="prop-val">${formatLength(o.rx)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Ry</span><span class="prop-val">${formatLength(o.ry)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">Start°</span><span class="prop-val">${(o.sa*180/Math.PI).toFixed(documentPrecision)}</span></div>`;
-      html += `<div class="prop-row"><span class="prop-label">End°</span><span class="prop-val">${(o.ea*180/Math.PI).toFixed(documentPrecision)}</span></div>`;
+    }
+    case 'ellipse-arc': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _igDeg = (k) => `oninput="_onPropsGeomInputDeg('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      const ang = o.angle || 0;
+      html += `<div class="prop-row"><span class="prop-label">Center X</span><input id="props-geom-cx" ${_attrs} value="${_fmtCoord(o.cx)}" ${_ig('cx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Center Y</span><input id="props-geom-cy" ${_attrs} value="${_fmtCoord(o.cy)}" ${_ig('cy')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Rx</span><input id="props-geom-rx" ${_attrs} value="${_fmtCoord(o.rx)}" min="0" ${_ig('rx')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Ry</span><input id="props-geom-ry" ${_attrs} value="${_fmtCoord(o.ry)}" min="0" ${_ig('ry')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Rotation°</span><input id="props-geom-angle" ${_attrs} value="${_fmtCoord(ang * 180 / Math.PI)}" ${_igDeg('angle')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Start°</span><input id="props-geom-sa" ${_attrs} value="${_fmtCoord(o.sa * 180 / Math.PI)}" ${_igDeg('sa')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">End°</span><input id="props-geom-ea" ${_attrs} value="${_fmtCoord(o.ea * 180 / Math.PI)}" ${_igDeg('ea')}></div>`;
+      // Derived sweep angle — same logic as the regular arc case so the
+      // user sees a live readout while editing sa / ea. (Arc length on
+      // an ellipse needs a numeric integral, skipped here.)
+      let _eaSweep = (o.ea - o.sa);
+      while (_eaSweep > 2 * Math.PI) _eaSweep -= 2 * Math.PI;
+      while (_eaSweep < 0) _eaSweep += 2 * Math.PI;
+      if (o.ccw) _eaSweep = 2 * Math.PI - _eaSweep;
+      html += `<div class="prop-row"><span class="prop-label">Sweep</span><span class="prop-val" id="props-geom-sweep">${(_eaSweep * 180 / Math.PI).toFixed(documentPrecision)}°</span></div>`;
       break;
+    }
+    case 'point': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      html += `<div class="prop-row"><span class="prop-label">X</span><input id="props-geom-x" ${_attrs} value="${_fmtCoord(o.x)}" ${_ig('x')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y</span><input id="props-geom-y" ${_attrs} value="${_fmtCoord(o.y)}" ${_ig('y')}></div>`;
+      break;
+    }
+    case 'block-insert': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _igDeg = (k) => `oninput="_onPropsGeomInputDeg('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
+      const block = getBlockById(o.blockId);
+      const blkName = (block && block.name) ? block.name : '(missing)';
+      html += `<div class="prop-row"><span class="prop-label">Block</span><span class="prop-val">${escAttr(blkName)}</span></div>`;
+      html += `<div class="prop-row"><span class="prop-label">X</span><input id="props-geom-x" ${_attrs} value="${_fmtCoord(o.x || 0)}" ${_ig('x')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y</span><input id="props-geom-y" ${_attrs} value="${_fmtCoord(o.y || 0)}" ${_ig('y')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Scale</span><input id="props-geom-scale" ${_attrs} value="${_fmtCoord(typeof o.scale === 'number' ? o.scale : 1)}" min="0" step="0.1" ${_ig('scale')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Rotation°</span><input id="props-geom-rot" ${_attrs} value="${_fmtCoord((o.rotation || 0) * 180 / Math.PI)}" ${_igDeg('rotation')}></div>`;
+      break;
+    }
     case 'polyline':
       html += `<div class="prop-row"><span class="prop-label">Points</span><span class="prop-val">${o.points.length}</span></div>`;
       let plen = 0;
@@ -10047,8 +11220,15 @@ function updatePropsPanel() {
       html += `<div class="prop-row"><span class="prop-label">Length</span><span class="prop-val">${formatLength(plen)}</span></div>`;
       break;
     case 'text': {
+      const _ig = (k) => `oninput="_onPropsGeomInput('${k}', this.value)"`;
+      const _attrs = 'class="prop-input" type="number" step="any" style="width:90px;"';
       const txtPreview = (o.label || '').slice(0, 18) + ((o.label || '').length > 18 ? '…' : '');
       html += `<div class="prop-row"><span class="prop-label">Text</span><span class="prop-val">${txtPreview.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</span></div>`;
+      // Position is editable in-place; everything else (label / size /
+      // font / angle / wrap) is set via the "Edit text…" dialog so the
+      // rich-text formatting controls aren't duplicated here.
+      html += `<div class="prop-row"><span class="prop-label">X</span><input id="props-geom-x" ${_attrs} value="${_fmtCoord(o.x)}" ${_ig('x')}></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Y</span><input id="props-geom-y" ${_attrs} value="${_fmtCoord(o.y)}" ${_ig('y')}></div>`;
       html += `<div class="prop-row"><span class="prop-label">Size</span><span class="prop-val">${(o.size || 14).toFixed(documentPrecision)}</span></div>`;
       html += `<div class="prop-row"><span class="prop-label">Angle</span><span class="prop-val">${((o.angle || 0) * 180 / Math.PI).toFixed(documentPrecision)}°</span></div>`;
       const styleBits = [];
@@ -10064,7 +11244,12 @@ function updatePropsPanel() {
     const sOpts = dimStyles.map(s => `<option value="${escAttr(s.id)}"${s.id === (o.styleId || 'standard') ? ' selected' : ''}>${escAttr(s.name || s.id)}</option>`).join('');
     html += `<div class="prop-row"><span class="prop-label">Style</span><select class="prop-input" id="prop-dimstyle-select" onchange="onPropDimStyleChange(this.value)" style="flex:1;min-width:0;">${sOpts}</select></div>`;
   }
+  // Editable layer / color / line width / line style for the selected object.
+  // Edits stage into _pendingStyleEdits; the Apply button commits them.
+  html += _propsStyleEditHTML();
   panel.innerHTML = html;
+  // Populate the freshly-rendered inputs.
+  syncDrawingStyleUI();
 }
 
 function editSelectedText() {
@@ -10078,23 +11263,12 @@ function editSelectedText() {
 function onPropDimStyleChange(styleId) {
   if (!getDimStyleById(styleId)) return;
   if (!selected.size) return;
-  // Commit immediately to every selected dim/leader — the dropdown looks like
-  // an immediate-commit control, so staging into the Drawing Style "Apply"
-  // button would feel like the change was lost.
-  const ops = [];
-  for (const id of selected) {
-    const o = findObjById(id);
-    if (!o) continue;
-    const dimLike = (o.type && o.type.startsWith('dim')) || o.type === 'leader';
-    if (!dimLike) continue;
-    if (o.styleId === styleId) continue;
-    ops.push({ kind: 'mutate', id, patch: { styleId } });
-  }
-  if (!ops.length) return;
-  runOp({ kind: 'batch', ops });
-  redraw();
-  updatePropsPanel();
-  setCmd('Style set on ' + ops.length + ' object(s).');
+  // Stage onto _pendingStyleEdits so the change rides with the other
+  // style edits and commits when the user clicks Apply. Matches the
+  // rest of the Properties panel's edit model — every change is
+  // explicit. applyPendingStyleEdits' generic loop handles the
+  // styleId patch as well.
+  onStyleInputChange('styleId', styleId);
 }
 
 function onPropLayerChange(rawIdx) {
@@ -10156,7 +11330,7 @@ function _pushZoomHistory() {
 }
 function resetView() {
   _pushZoomHistory();
-  vp = { x: canvas.width / 2, y: canvas.height / 2, scale: 1 };
+  vp = _defaultEmptyViewport();
   _sceneDirty = true;
   updateZoomDisplay(); redraw();
 }
@@ -10231,24 +11405,69 @@ function _commitZoomWindow(p1, p2) {
 }
 function zoomIn() { const f=1.4; vp.x=canvas.width/2-(canvas.width/2-vp.x)*f; vp.y=canvas.height/2-(canvas.height/2-vp.y)*f; vp.scale*=f; _sceneDirty=true; updateZoomDisplay(); redraw(); }
 function zoomOut() { const f=1/1.4; vp.x=canvas.width/2-(canvas.width/2-vp.x)*f; vp.y=canvas.height/2-(canvas.height/2-vp.y)*f; vp.scale*=f; _sceneDirty=true; updateZoomDisplay(); redraw(); }
-function toggleGrid() { showGrid=!showGrid; document.getElementById('stat-grid').textContent=showGrid?'ON':'OFF'; document.getElementById('btn-grid')?.classList.toggle('active', showGrid); _sceneDirty = true; redraw(); }
-function toggleSnap() { snapEnabled=!snapEnabled; document.getElementById('stat-snap').textContent=snapEnabled?'ON':'OFF'; document.getElementById('btn-snap').classList.toggle('active',snapEnabled); saveSettingsSoon(); }
+// Reflect the current drafting-toggle state onto the bottom-toolbar
+// buttons and the per-snap icon row. Called from every toggle entrypoint
+// so the visible state stays in sync regardless of which UI surface
+// triggered the change (top button, F-key, this row, settings).
+function syncBottomToolbar() {
+  const setOn = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('on', !!on); };
+  setOn('bt-grid', showGrid);
+  setOn('bt-snap', snapEnabled);
+  setOn('bt-ortho', orthoEnabled);
+  setOn('bt-polar', polarEnabled);
+  setOn('bt-osnap', osnapEnabled);
+  const osnapOn = osnapEnabled;
+  document.querySelectorAll('.snap-icon').forEach(btn => {
+    // Skip non-snap icons that share the .snap-icon visual class (e.g. the
+    // drafting-settings gear) — they have no data-snap and shouldn't dim
+    // when OSnap is off.
+    if (!btn.dataset.snap) return;
+    const cb = document.getElementById(btn.dataset.snap);
+    btn.classList.toggle('on', !!(cb && cb.checked));
+    // When the master OSnap is off, dim every per-snap icon so the
+    // user sees nothing will fire even if the per-snap is "checked".
+    btn.classList.toggle('disabled', !osnapOn);
+  });
+}
+function toggleGrid() { showGrid=!showGrid; document.getElementById('stat-grid').textContent=showGrid?'ON':'OFF'; document.getElementById('btn-grid')?.classList.toggle('active', showGrid); syncBottomToolbar(); _sceneDirty = true; redraw(); }
+function toggleSnap() { snapEnabled=!snapEnabled; document.getElementById('stat-snap').textContent=snapEnabled?'ON':'OFF'; document.getElementById('btn-snap')?.classList.toggle('active',snapEnabled); syncBottomToolbar(); saveSettingsSoon(); }
 function toggleOsnap() {
   osnapEnabled = !osnapEnabled;
   const cb = document.getElementById('snap-osnap-master');
   if (cb) cb.checked = osnapEnabled;
+  syncBottomToolbar();
   setCmd('Object snap: ' + (osnapEnabled ? 'ON' : 'OFF'));
   saveSettingsSoon();
 }
+// Alias used by the bottom-toolbar button (semantic name matches what the
+// button does: toggle the master OSnap state).
+function toggleOsnapMaster() { toggleOsnap(); }
 function onOsnapMasterChange() {
   const cb = document.getElementById('snap-osnap-master');
   if (cb) {
     osnapEnabled = !!cb.checked;
+    syncBottomToolbar();
     setCmd('Object snap: ' + (osnapEnabled ? 'ON' : 'OFF'));
     saveSettingsSoon();
   }
 }
-function toggleOrtho() { orthoEnabled=!orthoEnabled; document.getElementById('stat-ortho').textContent=orthoEnabled?'ON':'OFF'; document.getElementById('btn-ortho').classList.toggle('active',orthoEnabled); saveSettingsSoon(); }
+function toggleOrtho() {
+  orthoEnabled = !orthoEnabled;
+  // Mutually exclusive with polar — matches AutoCAD's UX, keeps the
+  // mental model simple (you're in ortho mode, polar mode, or free).
+  if (orthoEnabled && polarEnabled) polarEnabled = false;
+  document.getElementById('stat-ortho').textContent = orthoEnabled ? 'ON' : 'OFF';
+  document.getElementById('btn-ortho')?.classList.toggle('active', orthoEnabled);
+  syncBottomToolbar();
+  saveSettingsSoon();
+}
+function togglePolar() {
+  polarEnabled = !polarEnabled;
+  if (polarEnabled && orthoEnabled) orthoEnabled = false;
+  syncBottomToolbar();
+  if (typeof setCmd === 'function') setCmd('Polar tracking: ' + (polarEnabled ? 'ON (every ' + polarAngleIncrement + '°)' : 'OFF'));
+  saveSettingsSoon();
+}
 function toggleSidebar() {
   document.body.classList.toggle('sidebar-hidden');
   resize();
@@ -10275,6 +11494,7 @@ function showSettingsDialog() {
       <div id="settings-tabs" style="display:flex;gap:2px;margin-bottom:14px;border-bottom:1px solid #2a3040;">
         <button data-tab="behavior" class="settings-tab" style="background:#2563eb;border:1px solid #3a4050;border-bottom:none;color:#fff;padding:7px 16px;border-radius:5px 5px 0 0;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;">Behavior</button>
         <button data-tab="shortcuts" class="settings-tab" style="background:#2a2e36;border:1px solid #3a4050;border-bottom:none;color:#cdd6e0;padding:7px 16px;border-radius:5px 5px 0 0;font-family:inherit;font-size:12px;cursor:pointer;">Shortcuts</button>
+        <button data-tab="units" class="settings-tab" style="background:#2a2e36;border:1px solid #3a4050;border-bottom:none;color:#cdd6e0;padding:7px 16px;border-radius:5px 5px 0 0;font-family:inherit;font-size:12px;cursor:pointer;">Units</button>
         <button data-tab="ioexp" class="settings-tab" style="background:#2a2e36;border:1px solid #3a4050;border-bottom:none;color:#cdd6e0;padding:7px 16px;border-radius:5px 5px 0 0;font-family:inherit;font-size:12px;cursor:pointer;">Import / Export</button>
       </div>
 
@@ -10292,6 +11512,25 @@ function showSettingsDialog() {
           <div style="${Lhead}">Tools</div>
           <label style="${Lrow}"><input type="checkbox" id="pref-escCancelsLine"> ESC during Line/Polyline cancels in-progress points</label>
           <div style="${Sub}margin:0 0 8px 24px;">Off = ESC commits with the points so far.</div>
+        </div>
+
+        <div style="${Section}">
+          <div style="${Lhead}">Drafting</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <span style="color:#cdd6e0;min-width:140px;">Grid size</span>
+            <input type="number" id="pref-gridSize" min="1" max="200" step="1" style="${I}width:80px;">
+            <span style="${Sub}">document units between grid dots</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <span style="color:#cdd6e0;min-width:140px;">Snap distance</span>
+            <input type="number" id="pref-snapDist" min="3" max="40" step="1" style="${I}width:80px;">
+            <span style="${Sub}">pixels — how close the cursor has to be for an object snap to fire</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="color:#cdd6e0;min-width:140px;">Polar tracking angle</span>
+            <select id="pref-polarAngleIncrement" data-polar-angle-select onchange="onPolarAngleSelectChange(this.value, this)" style="${I}"></select>
+          </div>
+          <div style="${Sub}margin-top:10px;">When Polar (F10) is on, cursor snaps to multiples of this angle from the last reference point. Mutually exclusive with Ortho (F8). Shift always forces hard H/V regardless.</div>
         </div>
 
         <div style="${Section}">
@@ -10328,6 +11567,35 @@ function showSettingsDialog() {
         </div>
       </div>
 
+      <!-- Units pane: same controls the legacy Units dialog used, but
+           prefixed IDs (sf-…) so the standalone dialog can still open
+           with its own copy of the form if invoked from elsewhere. -->
+      <div id="settings-pane-units" style="display:none;flex:1;overflow-y:auto;min-height:0;padding-right:8px;">
+        <div style="${SectionTop}">
+          <div style="${Lhead}">Format</div>
+          <select id="sf-unit-format" style="${I}width:280px;">
+            <option value="unit">Unitless</option>
+            <option value="mm">Millimeters (mm)</option>
+            <option value="cm">Centimeters (cm)</option>
+            <option value="m">Meters (m)</option>
+            <option value="in">Inches (decimal)</option>
+            <option value="in-frac">Inches (fractional)</option>
+            <option value="ft-in">Feet + inches</option>
+          </select>
+        </div>
+        <div style="${Section}">
+          <div style="${Lhead}">Precision</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input id="sf-unit-precision" type="number" min="0" max="8" step="1" style="${I}width:90px;">
+            <span style="color:#8a9ab0;font-size:12px;">decimal places (0–8)</span>
+          </div>
+        </div>
+        <div style="${Section}">
+          <div style="${Lhead}">Display</div>
+          <label style="${Lrow}"><input type="checkbox" id="sf-unit-show-suffix"> Show unit suffix in numeric labels (<span style="color:#facc15;font-family:monospace;">12.5 mm</span> vs <span style="color:#facc15;font-family:monospace;">12.5</span>)</label>
+        </div>
+      </div>
+
       <div id="settings-pane-ioexp" style="display:none;flex:1;overflow-y:auto;min-height:0;">
         <div style="font-size:11px;color:#8a9ab0;margin:0 0 8px;">All user settings (behavior toggles, shortcut customisations, snap settings, drawing style, last-used parameters) are saved together. The browser already persists them in localStorage; export to a file to share or back up.</div>
         <div style="display:flex;gap:8px;margin-bottom:12px;">
@@ -10356,6 +11624,16 @@ function showSettingsDialog() {
     $('pref-fullScreenCrosshair').checked = !!prefs.fullScreenCrosshair;
     $('pref-coordBubbleAuto').checked = !!prefs.coordBubbleAuto;
     $('pref-autosaveInterval').value = String(prefs.autosaveInterval | 0);
+    // Polar select is populated by the shared helper (also used by the
+    // bottom-toolbar drafting popover) — presets + Custom…, with a
+    // (custom) entry inserted when the active value isn't a preset.
+    renderPolarAngleSelect($('pref-polarAngleIncrement'));
+    // Grid Size / Snap Dist mirror the hidden sidebar inputs, which are
+    // the source of truth read by getGridSize() / getSnapDist().
+    const hiddenGrid = document.getElementById('grid-size');
+    const hiddenSnap = document.getElementById('snap-dist');
+    if (hiddenGrid) $('pref-gridSize').value = hiddenGrid.value;
+    if (hiddenSnap) $('pref-snapDist').value = hiddenSnap.value;
   }
 
   function bindCheckbox(id, key) {
@@ -10376,6 +11654,30 @@ function showSettingsDialog() {
     startAutosaveTimer();
   });
   $('pref-autosaveNow').addEventListener('click', () => performAutosave());
+
+  // Polar select wired via inline onchange → onPolarAngleSelectChange
+  // (shared with the bottom-toolbar drafting popover); no extra listener
+  // needed here.
+  // Grid Size + Snap Dist write through to the hidden sidebar inputs so
+  // getGridSize() / getSnapDist() (which read those inputs as the source
+  // of truth) see the new value immediately. Trigger an `input` event on
+  // the hidden input so any change-listeners attached to it (e.g.
+  // saveSettingsSoon, redraw) fire just as they would for a direct edit.
+  function _wireDraftingNumInput(prefId, hiddenId, min, max) {
+    const inp = $(prefId);
+    if (!inp) return;
+    inp.addEventListener('input', () => {
+      const v = parseFloat(inp.value);
+      if (!Number.isFinite(v)) return;
+      const clamped = Math.max(min, Math.min(max, v));
+      const hidden = document.getElementById(hiddenId);
+      if (!hidden) return;
+      hidden.value = String(clamped);
+      hidden.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  _wireDraftingNumInput('pref-gridSize', 'grid-size', 1, 200);
+  _wireDraftingNumInput('pref-snapDist', 'snap-dist', 3, 40);
 
   function close() {
     // Auto-commit any pending shortcut edits — users hit Close expecting their
@@ -10426,9 +11728,39 @@ function showSettingsDialog() {
     });
     $('settings-pane-behavior').style.display = (name === 'behavior') ? '' : 'none';
     $('settings-pane-shortcuts').style.display = (name === 'shortcuts') ? '' : 'none';
+    $('settings-pane-units').style.display = (name === 'units') ? '' : 'none';
     $('settings-pane-ioexp').style.display = (name === 'ioexp') ? '' : 'none';
     if (name === 'shortcuts') populateShortcuts();
+    if (name === 'units') populateUnitsPane();
   }
+  // ---- Units pane ----
+  function populateUnitsPane() {
+    $('sf-unit-format').value = documentUnit;
+    $('sf-unit-precision').value = String(documentPrecision);
+    $('sf-unit-show-suffix').checked = !!documentShowSuffix;
+  }
+  $('sf-unit-format').addEventListener('change', () => {
+    documentUnit = $('sf-unit-format').value;
+    // Trigger the same downstream refresh the standalone dialog uses, but
+    // re-implementing here instead of mirroring DOM (this pane's IDs are
+    // prefixed, so the legacy onUnitFormatChange() handler wouldn't see them).
+    if (typeof syncUnitsUI === 'function') syncUnitsUI();
+    if (typeof redraw === 'function') redraw();
+    saveSettingsSoon();
+  });
+  $('sf-unit-precision').addEventListener('input', () => {
+    const n = parseInt($('sf-unit-precision').value, 10);
+    if (Number.isFinite(n) && n >= 0 && n <= 8) {
+      documentPrecision = n;
+      if (typeof redraw === 'function') redraw();
+      saveSettingsSoon();
+    }
+  });
+  $('sf-unit-show-suffix').addEventListener('change', () => {
+    documentShowSuffix = !!$('sf-unit-show-suffix').checked;
+    if (typeof redraw === 'function') redraw();
+    saveSettingsSoon();
+  });
   dialog.querySelectorAll('.settings-tab').forEach(b => {
     b.addEventListener('click', () => showTab(b.getAttribute('data-tab')));
   });
@@ -10566,8 +11898,8 @@ function showAboutDialog() {
           <div style="color:#e8edf5;">${WEBCAD_BUILD_DATE}</div>
           <div style="color:#8a9ab0;">Format</div>
           <div style="color:#e8edf5;">Single-file HTML, no install</div>
-          <div style="color:#8a9ab0;">Source</div>
-          <div style="color:#e8edf5;"><a href="https://github.com/vadik299/webcad" target="_blank" style="color:#60a5fa;text-decoration:none;border-bottom:1px solid rgba(96,165,250,0.3);transition:all 0.1s;" onmouseover="this.style.borderColor='#60a5fa';this.style.color='#93c5fd'" onmouseout="this.style.borderColor='rgba(96,165,250,0.3)';this.style.color='#60a5fa'">github.com/vadik299/webcad</a></div>
+          <div style="color:#8a9ab0;">Project</div>
+          <div><a href="https://github.com/vadik299/webcad" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:none;">github.com/vadik299/webcad &rarr;</a></div>
         </div>
         <div style="font-size:12px;color:#9aa8be;line-height:1.65;border-top:1px solid #262b35;padding-top:14px;">
           WebCAD is a self-contained 2D drafting application that runs entirely in the
@@ -10675,13 +12007,14 @@ function showLayerPropertiesDialog(opts) {
   dialog.innerHTML = `
     <div style="background:#1e2229;border:1px solid #3b82f6;border-radius:8px;padding:22px 26px;width:780px;max-width:95vw;height:560px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 16px 48px rgba(0,0,0,0.65);">
       <div style="font-size:16px;font-weight:600;color:#e8edf5;margin-bottom:14px;letter-spacing:0.02em;">Layer Properties</div>
-      <div style="display:grid;grid-template-columns:28px 28px 1fr 56px 80px 130px 36px;gap:10px 12px;align-items:center;padding:0 4px 8px;border-bottom:1px solid #262b35;color:#9aa8be;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">
+      <div style="display:grid;grid-template-columns:28px 28px 1fr 56px 130px 80px 84px 36px;gap:10px 12px;align-items:center;padding:0 4px 8px;border-bottom:1px solid #262b35;color:#9aa8be;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">
         <div title="Visible">&#x1F441;</div>
         <div title="Locked">&#x1F512;</div>
         <div>Name</div>
         <div>Color</div>
-        <div>Line width</div>
         <div>Line style</div>
+        <div>Line width</div>
+        <div title="Transparency (0–100 %)">Transparency</div>
         <div></div>
       </div>
       <div id="lp-rows" style="flex:1;overflow-y:auto;padding:8px 4px 4px;display:flex;flex-direction:column;gap:6px;"></div>
@@ -10742,7 +12075,7 @@ function showLayerPropertiesDialog(opts) {
       const used = objectsOnLayer(i);
       const dashOpts = DASH_PRESETS.map(d => `<option value="${d.value}"${_dashToKey(L.dash) === d.value ? ' selected' : ''}>${d.label}</option>`).join('');
       const row = document.createElement('div');
-      row.style.cssText = 'display:grid;grid-template-columns:28px 28px 1fr 56px 80px 130px 36px;gap:10px 12px;align-items:center;';
+      row.style.cssText = 'display:grid;grid-template-columns:28px 28px 1fr 56px 130px 80px 84px 36px;gap:10px 12px;align-items:center;';
       row.innerHTML = `
         <label style="display:flex;align-items:center;justify-content:center;cursor:pointer;">
           <input type="checkbox" data-i="${i}" data-field="visible" ${L.visible ? 'checked' : ''}>
@@ -10752,8 +12085,9 @@ function showLayerPropertiesDialog(opts) {
         </label>
         <input type="text" data-i="${i}" data-field="name" value="${(L.name || '').replace(/"/g, '&quot;')}" style="${I}min-width:0;">
         <button class="lp-color-btn" data-i="${i}" type="button" title="Click to choose color (swatches + Custom…)" style="background:${safeColor(L.color || '#cccccc')};border:1px solid #2a3040;width:40px;height:24px;padding:0;border-radius:3px;cursor:pointer;"></button>
-        <input type="number" data-i="${i}" data-field="lineWidth" min="0.1" step="0.1" value="${typeof L.lineWidth === 'number' ? L.lineWidth : 0.5}" style="${I}width:70px;">
         <select data-i="${i}" data-field="dash" style="${I}width:120px;">${dashOpts}</select>
+        <input type="number" data-i="${i}" data-field="lineWidth" min="0.1" step="0.1" value="${typeof L.lineWidth === 'number' ? L.lineWidth : 0.5}" style="${I}width:70px;">
+        <input type="number" data-i="${i}" data-field="transparency" min="0" max="100" step="1" value="${typeof L.transparency === 'number' ? L.transparency : 0}" title="0 = opaque, 100 = invisible" style="${I}width:70px;">
         <button data-i="${i}" data-action="delete" title="Delete layer${used ? ' — ' + used + ' object(s) will move to Layer 0' : ''}" style="background:transparent;border:1px solid transparent;color:#f87171;cursor:pointer;font-size:14px;padding:4px;border-radius:3px;${i === 0 ? 'opacity:0.3;cursor:not-allowed;' : ''}">&#x2716;</button>
       `;
       rowsEl.appendChild(row);
@@ -10780,12 +12114,27 @@ function showLayerPropertiesDialog(opts) {
     const i = parseInt(el.dataset.i, 10);
     const f = el.dataset.field;
     if (!draft[i]) return;
-    if (f === 'visible') draft[i].visible = !!el.checked;
+    if (f === 'visible') {
+      // Refuse to hide the current layer (AutoCAD's freeze-current
+      // protection). Revert the checkbox in the UI and tell the user
+      // why so they can switch layers first.
+      const idxIsCurrent = draft[i]._origIndex === currentLayer;
+      if (idxIsCurrent && !el.checked) {
+        el.checked = true;
+        if (typeof setCmd === 'function') setCmd('Cannot hide the current layer — switch to a different one first.');
+        return;
+      }
+      draft[i].visible = !!el.checked;
+    }
     else if (f === 'locked') draft[i].locked = !!el.checked;
     else if (f === 'name') draft[i].name = el.value;
     else if (f === 'color') draft[i].color = el.value;
     else if (f === 'lineWidth') draft[i].lineWidth = parseFloat(el.value) || 0.5;
     else if (f === 'dash') draft[i].dash = _keyToDash(el.value);
+    else if (f === 'transparency') {
+      const n = Math.max(0, Math.min(100, Math.round(parseFloat(el.value))));
+      draft[i].transparency = Number.isFinite(n) ? n : 0;
+    }
   }
   async function onDelete(e) {
     const i = parseInt(e.currentTarget.dataset.i, 10);
@@ -10831,9 +12180,14 @@ function showLayerPropertiesDialog(opts) {
       delete c._origIndex;
       return c;
     });
+    // Remap currentLayer too. If the active layer was deleted (no entry in
+    // `remap` for its original index), fall back to Layer 0. Without this
+    // the numeric currentLayer kept its value and silently pointed at an
+    // unrelated layer in the new table.
+    const newCurrentLayer = remap.has(currentLayer) ? remap.get(currentLayer) : 0;
     // Single atomic batch — object reassignments first, then the layer-table
     // swap; both reversible by a single undo.
-    runOp({ kind: 'batch', ops: [...ops, { kind: 'replaceLayers', layers: cleanLayers }] });
+    runOp({ kind: 'batch', ops: [...ops, { kind: 'replaceLayers', layers: cleanLayers, currentLayer: newCurrentLayer }] });
     _sceneDirty = true;
     redraw();
     syncDrawingStyleUI();
@@ -10888,6 +12242,777 @@ function rebuildLayersSidebar() {
   if (currentLayer >= layers.length) currentLayer = 0;
   const lbl = document.getElementById('stat-layer');
   if (lbl) lbl.textContent = layers[currentLayer]?.name || ('Layer ' + currentLayer);
+  // Update the LAYER chooser button face (color swatch + name) and refresh
+  // the popover list if it's currently open.
+  _syncLayerChooserBtn();
+  if (document.getElementById('tt-layer-popover')) renderLayerPopover();
+  // Layer colour may have changed (replaceLayers covers add / rename /
+  // colour edits / etc.) — refresh the LINE STYLE colour swatch in case
+  // it's currently showing the BL badge, whose background derives from
+  // the active layer's colour.
+  if (typeof syncTopToolbarStyle === 'function') syncTopToolbarStyle();
+}
+
+// Compact "BL" ↔ "By Layer" label toggle for the width / transparency
+// dropdowns. The collapsed state shows just "BL" so the dropdown stays
+// narrow even when ByLayer is selected; when the user opens the menu
+// (or tabs into the select) the option text flips to "By Layer" so the
+// menu list reads cleanly. The underlying option value never changes.
+function _wireByLayerLabelToggle(selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const blOpt = sel.querySelector('option[value="ByLayer"]');
+  if (!blOpt) return;
+  // Idempotency: bail if we've already wired this exact select element.
+  // Props-panel selects are re-created on each panel re-render so they
+  // come in fresh; the top-toolbar selects are static. This guards
+  // against future code paths that might call _wireByLayerLabelToggle
+  // on an already-wired element and accumulate duplicate listeners.
+  if (sel.dataset.blWired === '1') { blOpt.textContent = 'BL'; return; }
+  sel.dataset.blWired = '1';
+  blOpt.textContent = 'BL';
+  // Expand to "By Layer" whenever the user might be about to open or is
+  // navigating the menu. Shrink to "BL" on commit (change) or on focus
+  // leaving — whichever fires first. Earlier code waited for blur, which
+  // left the closed dropdown showing "By Layer" until the user clicked
+  // somewhere else.
+  const expand = () => { blOpt.textContent = 'By Layer'; };
+  const collapse = () => { blOpt.textContent = 'BL'; };
+  sel.addEventListener('mousedown', expand);
+  sel.addEventListener('focus',     expand);
+  // Space / Enter / arrow keys open or navigate the menu via keyboard.
+  sel.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') expand();
+  });
+  // change fires when the user commits a pick — menu is already closing,
+  // so shrink immediately. Don't gate on focus state.
+  sel.addEventListener('change',    collapse);
+  sel.addEventListener('blur',      collapse);
+}
+
+// Sync the LAYER button's displayed swatch + name from currentLayer.
+function _syncLayerChooserBtn() {
+  const L = layers[currentLayer] || {};
+  const sw = document.getElementById('tt-layer-btn-color');
+  const nm = document.getElementById('tt-layer-btn-name');
+  if (sw) sw.style.background = safeColor(L.color || '#888');
+  if (nm) nm.textContent = (L.visible === false ? '✕ ' : '') + (L.name || ('Layer ' + currentLayer)) + (L.locked ? ' 🔒' : '');
+  _alignLayerBtnWidth();
+}
+
+// Dynamically size the LAYER chooser button so its right edge lines up
+// with the line-width dropdown's right edge directly above it.
+// Pure-CSS math (label + gap + color + dash + width + flex gaps) gave the
+// right number on paper but native <select> chrome can add invisible
+// width on some browsers, so measuring is the only bulletproof way.
+// Centre the View row's +/- cluster horizontally between the top row's
+// Zoom and Undo buttons (the right-hand half of the top row). Centering
+// on File + Zoom put the cluster too far left because Undo extended the
+// top row to the right; aligning on Zoom + Undo's combined span matches
+// the user's mental model of "the buttons over there on the right". The
+// View label stays at the left of the row.
+let _viewAlignRafScheduled = false;
+function _alignViewClusterCenter() {
+  if (_viewAlignRafScheduled) return;
+  _viewAlignRafScheduled = true;
+  requestAnimationFrame(() => {
+    _viewAlignRafScheduled = false;
+    const zoomBtn = document.getElementById('zoom-btn');
+    const undoBtn = document.getElementById('undo-btn');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    if (!zoomBtn || !undoBtn || !zoomInBtn || !zoomOutBtn) return;
+    // Reset to the natural left-edge position before measuring, otherwise
+    // a previous margin-left would skew the calculation.
+    zoomInBtn.style.marginLeft = '';
+    const zoomR = zoomBtn.getBoundingClientRect();
+    const undoR = undoBtn.getBoundingClientRect();
+    const inR = zoomInBtn.getBoundingClientRect();
+    const outR = zoomOutBtn.getBoundingClientRect();
+    const topCenter = (zoomR.left + undoR.right) / 2;    // centre of Zoom + Undo span
+    const clusterCenter = (inR.left + outR.right) / 2;
+    const shift = topCenter - clusterCenter;
+    // Only shift right — if topCenter is to the LEFT of the natural cluster
+    // position, View label is in the way and we can't go further left
+    // without overlapping.
+    if (shift > 0) zoomInBtn.style.marginLeft = shift + 'px';
+  });
+}
+
+let _layerAlignRafScheduled = false;
+function _alignLayerBtnWidth() {
+  if (_layerAlignRafScheduled) return;
+  _layerAlignRafScheduled = true;
+  requestAnimationFrame(() => {
+    _layerAlignRafScheduled = false;
+    const widthDd = document.getElementById('tt-width');
+    const layerBtn = document.getElementById('tt-layer-btn');
+    if (!widthDd || !layerBtn) return;
+    const rW = widthDd.getBoundingClientRect();
+    const rL = layerBtn.getBoundingClientRect();
+    if (rW.right > rL.left + 40) {
+      layerBtn.style.width = (rW.right - rL.left) + 'px';
+    }
+  });
+}
+
+// Custom layer popover — opens a list anchored to the LAYER button. Each
+// row has inline visibility + lock toggles plus the layer color swatch
+// and name; clicking the name/swatch selects that layer. Native <select>
+// can't host this rich content, which is why we roll our own.
+function toggleLayerPopover(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const existing = document.getElementById('tt-layer-popover');
+  if (existing) { existing.remove(); _setLayerBtnExpanded(false); return; }
+  const btn = document.getElementById('tt-layer-btn');
+  if (!btn) return;
+  const pop = document.createElement('div');
+  pop.id = 'tt-layer-popover';
+  pop.setAttribute('role', 'listbox');
+  document.body.appendChild(pop);
+  renderLayerPopover();
+  // Anchor under the button.
+  const r = btn.getBoundingClientRect();
+  pop.style.top = (r.bottom + 2) + 'px';
+  pop.style.left = r.left + 'px';
+  pop.style.minWidth = Math.max(r.width, 260) + 'px';
+  _setLayerBtnExpanded(true);
+  // Close on any outside click or Escape. Capture phase so a click that
+  // also lands on the button toggles (the button's own handler removes
+  // the popover before this fires).
+  const onDocClick = (e) => {
+    if (pop.contains(e.target) || btn.contains(e.target)) return;
+    pop.remove();
+    document.removeEventListener('click', onDocClick, true);
+    document.removeEventListener('keydown', onKey, true);
+    _setLayerBtnExpanded(false);
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      pop.remove();
+      document.removeEventListener('click', onDocClick, true);
+      document.removeEventListener('keydown', onKey, true);
+      _setLayerBtnExpanded(false);
+    }
+  };
+  setTimeout(() => {
+    document.addEventListener('click', onDocClick, true);
+    document.addEventListener('keydown', onKey, true);
+  }, 0);
+}
+function _setLayerBtnExpanded(on) {
+  const btn = document.getElementById('tt-layer-btn');
+  if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+function renderLayerPopover() {
+  const pop = document.getElementById('tt-layer-popover');
+  if (!pop) return;
+  pop.innerHTML = '';
+  layers.forEach((L, i) => {
+    const row = document.createElement('div');
+    row.className = 'tt-lyr-row' + (i === currentLayer ? ' active' : '');
+    row.setAttribute('role', 'option');
+    const isCurrent = (i === currentLayer);
+    const visTitle = isCurrent ? 'Cannot hide the current layer — switch first' : 'Toggle visibility';
+    const visAttrs = isCurrent ? ' style="opacity:0.45;cursor:not-allowed;"' : '';
+    row.innerHTML =
+      '<span class="tt-lyr-vis ' + (L.visible !== false ? 'on' : '') + '"' + visAttrs + ' title="' + visTitle + '">' + (L.visible !== false ? '◉' : '○') + '</span>'
+      + '<span class="tt-lyr-lock ' + (L.locked ? 'on' : '') + '" title="Toggle lock">' + (L.locked ? '\u{1F512}' : '\u{1F513}') + '</span>'
+      + '<span class="tt-lyr-color" style="background:' + safeColor(L.color || '#888') + ';" title="Click to change layer color"></span>'
+      + '<span class="tt-lyr-name">' + escAttr(L.name || ('Layer ' + i)) + '</span>';
+    // Inline visibility toggle — does not close popover.
+    row.querySelector('.tt-lyr-vis').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleLayer(i);
+      renderLayerPopover();
+    });
+    // Inline lock toggle — does not close popover.
+    row.querySelector('.tt-lyr-lock').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleLayerLock(i);
+      renderLayerPopover();
+    });
+    // Click the color swatch to change the layer's color via a swatch popover.
+    // Routes through replaceLayers so the change is undoable + persisted,
+    // matching the Layer Properties Manager edit path.
+    row.querySelector('.tt-lyr-color').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openLayerColorPicker(i, e.currentTarget);
+    });
+    // Click the row body (name area) to make this the current layer.
+    row.addEventListener('click', () => {
+      selectLayer(i);
+      const p = document.getElementById('tt-layer-popover');
+      if (p) p.remove();
+      _setLayerBtnExpanded(false);
+    });
+    pop.appendChild(row);
+  });
+}
+
+// Open a swatch popover anchored to a layer's color cell. Commits via
+// replaceLayers so the color change is on the undo stack and persisted
+// like every other layer edit.
+function openLayerColorPicker(layerIdx, anchorEl) {
+  const L = layers[layerIdx];
+  if (!L) return;
+  showColorSwatchPopover(anchorEl, {
+    currentColor: L.color || '',
+    onPick(hex) {
+      const apply = (color) => {
+        const next = layers.map(Lo => ({ ...Lo, dash: Array.isArray(Lo.dash) ? [...Lo.dash] : [] }));
+        next[layerIdx].color = color;
+        runOp({ kind: 'replaceLayers', layers: next, currentLayer });
+        // The popover above (#tt-layer-popover) re-renders on rebuildLayersSidebar.
+      };
+      if (hex === 'CUSTOM') {
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.value = safeColor(L.color || '#888888');
+        inp.style.cssText = 'position:fixed;left:-9999px;';
+        document.body.appendChild(inp);
+        inp.addEventListener('input', () => { apply(inp.value); inp.remove(); });
+        inp.click();
+        return;
+      }
+      apply(hex);
+    },
+  });
+}
+
+// Top toolbar wiring ---------------------------------------------------------
+
+// Sync the top-toolbar style controls (#tt-color-btn, #tt-width, #tt-dash)
+// FROM the source-of-truth values held by the sidebar's hidden widgets and
+// the drawColor / drawWidth / drawDash globals. Called whenever any of those
+// change.
+function syncTopToolbarStyle() {
+  const L = layers[currentLayer] || {};
+  // ---- Color swatch (now also displays "BL" badge when ByLayer) ----
+  const colorBtn = document.getElementById('tt-color-btn');
+  if (colorBtn) {
+    if (drawColor === COLOR_BYLAYER) {
+      // ByLayer mode — paint the swatch with the active layer's colour so
+      // you can see the resolved colour at a glance. "BL" overlay in
+      // contrasting text (black or white) so it reads cleanly on either
+      // light or dark layer colours.
+      const blBg = safeColor(L.color || '#888');
+      const blFg = contrastText(blBg);
+      colorBtn.style.background = blBg;
+      colorBtn.style.color = blFg;
+      colorBtn.style.font = '700 8px/16px sans-serif';
+      colorBtn.style.letterSpacing = '0.5px';
+      colorBtn.textContent = 'BL';
+      colorBtn.title = 'Color: ByLayer (resolves to ' + blBg + ')';
+    } else {
+      colorBtn.style.background = drawColor;
+      colorBtn.style.color = '';
+      colorBtn.style.font = '';
+      colorBtn.style.letterSpacing = '';
+      colorBtn.textContent = '';
+      colorBtn.title = 'Color: ' + drawColor;
+    }
+  }
+  // ---- Width dropdown ----
+  // The select holds "ByLayer" or a numeric preset. If the current width
+  // isn't in the preset list (user picked Custom… or scripted a value),
+  // inject a one-off <option> so the select can display it without
+  // dropping to an empty selection.
+  const wSel = document.getElementById('tt-width');
+  if (wSel) {
+    if (drawWidth === COLOR_BYLAYER) {
+      wSel.value = 'ByLayer';
+    } else {
+      const wStr = String(drawWidth);
+      const has = Array.from(wSel.options).some(o => o.value === wStr);
+      if (!has) {
+        // Insert just before "Custom…" so the list stays grouped.
+        const opt = document.createElement('option');
+        opt.value = wStr; opt.textContent = wStr; opt.dataset.custom = '1';
+        const customOpt = Array.from(wSel.options).find(o => o.value === '__custom__');
+        if (customOpt) wSel.insertBefore(opt, customOpt);
+        else wSel.appendChild(opt);
+      }
+      // Strip any previously-injected custom option that no longer matches.
+      Array.from(wSel.options).forEach(o => {
+        if (o.dataset.custom && o.value !== wStr) o.remove();
+      });
+      wSel.value = wStr;
+    }
+  }
+  // ---- Dash dropdown ----
+  const dSel = document.getElementById('tt-dash');
+  if (dSel) {
+    if (drawDash === COLOR_BYLAYER) {
+      dSel.value = 'ByLayer';
+    } else {
+      dSel.value = Array.isArray(drawDash) ? drawDash.join(',') : '';
+    }
+  }
+  // ---- Transparency dropdown ----
+  // Inject a one-off option when drawTransparency is a non-preset value
+  // (e.g. picked via Custom…) so the select can display it.
+  const tSel = document.getElementById('tt-trans');
+  if (tSel) {
+    if (drawTransparency === COLOR_BYLAYER) {
+      tSel.value = 'ByLayer';
+    } else {
+      const tStr = String(drawTransparency);
+      const has = Array.from(tSel.options).some(o => o.value === tStr);
+      if (!has) {
+        const opt = document.createElement('option');
+        opt.value = tStr; opt.textContent = tStr; opt.dataset.custom = '1';
+        const customOpt = Array.from(tSel.options).find(o => o.value === '__custom__');
+        if (customOpt) tSel.insertBefore(opt, customOpt);
+        else tSel.appendChild(opt);
+      }
+      Array.from(tSel.options).forEach(o => {
+        if (o.dataset.custom && o.value !== tStr) o.remove();
+      });
+      tSel.value = tStr;
+    }
+  }
+}
+
+// User typed a width or picked a dash from the top toolbar. Push into the
+// hidden sidebar's controls and call the existing updateDrawStyle so
+// persistence + ByLayer handling stay in one place.
+// Width dropdown change. Routes through onStyleInputChange when there's a
+// selection (so the edit stages and Apply commits), or writes drawWidth
+// directly in defaults mode. "ByLayer" and "Custom…" are special values
+// outside the numeric preset list.
+function onWidthSelectChange(value, srcSel) {
+  if (value === 'ByLayer') {
+    if (selected.size > 0) onStyleInputChange('lineWidth', COLOR_BYLAYER);
+    else {
+      drawWidth = COLOR_BYLAYER;
+      if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+      syncDrawingStyleUI();
+    }
+    return;
+  }
+  if (value === '__custom__') {
+    // Anchor the popover under whichever dropdown opened it — the top
+    // toolbar's #tt-width, or the props-panel's #props-style-width.
+    openCustomWidthPopover(srcSel || document.getElementById('tt-width'));
+    return;
+  }
+  const n = parseFloat(value);
+  if (!Number.isFinite(n) || n <= 0) { syncTopToolbarStyle(); return; }
+  if (selected.size > 0) onStyleInputChange('lineWidth', n);
+  else {
+    drawWidth = n;
+    // Keep the hidden sidebar input in sync (programmatic state reads
+    // it elsewhere), but DON'T call updateDrawStyle — that function
+    // re-reads every hidden input and would write through stale
+    // color/dash/fill values, clobbering ByLayer settings the user
+    // hasn't touched.
+    const hidden = document.getElementById('draw-width');
+    if (hidden) hidden.value = String(n);
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+    syncDrawingStyleUI();
+  }
+}
+
+// Inline popover for "Custom…" line width. Anchored under the width
+// dropdown; replaces window.prompt with an in-page widget that styles
+// to match the rest of the toolbar. Enter / OK commits; Esc / outside-
+// click cancels. Restoring the dropdown's displayed value (back to
+// whatever it was before the user picked Custom…) happens via
+// syncTopToolbarStyle on close, regardless of how the popover ended.
+function openCustomWidthPopover(anchor) {
+  closeCustomWidthPopover();
+  const sel = anchor || document.getElementById('tt-width');
+  if (!sel) return;
+  const curN = (drawWidth === COLOR_BYLAYER) ? 0.5 : (parseFloat(drawWidth) || 0.5);
+  const pop = document.createElement('div');
+  pop.id = 'tt-width-custom-pop';
+  pop.style.cssText = 'position:fixed;background:#1a1d23;border:1px solid #3a4050;border-radius:4px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,0.55);z-index:1600;display:flex;gap:6px;align-items:center;';
+  pop.innerHTML =
+      '<span style="font-size:11px;color:#8a9ab0;">Width:</span>'
+    + '<input type="text" inputmode="decimal" pattern="[0-9.]*" style="background:#0e1116;border:1px solid #3a4050;color:#cdd6e0;padding:4px 6px;width:70px;font-family:inherit;font-size:11px;border-radius:2px;outline:none;">'
+    + '<button id="tt-width-custom-ok" style="background:#2563eb;border:1px solid #2563eb;color:#fff;padding:4px 10px;border-radius:2px;font-family:inherit;font-size:11px;cursor:pointer;">OK</button>';
+  document.body.appendChild(pop);
+  const r = sel.getBoundingClientRect();
+  pop.style.left = r.left + 'px';
+  pop.style.top = (r.bottom + 4) + 'px';
+  const inp = pop.querySelector('input');
+  const btn = pop.querySelector('button');
+  inp.value = String(curN);
+  inp.focus();
+  inp.select();
+  const commit = () => {
+    const n = parseFloat(inp.value);
+    if (!Number.isFinite(n) || n <= 0) {
+      if (typeof setCmd === 'function') setCmd('Invalid width: ' + inp.value);
+      closeCustomWidthPopover();
+      return;
+    }
+    if (selected.size > 0) onStyleInputChange('lineWidth', n);
+    else {
+      drawWidth = n;
+      const hidden = document.getElementById('draw-width');
+      if (hidden) hidden.value = String(n);
+      if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+      syncDrawingStyleUI();
+    }
+    closeCustomWidthPopover();
+  };
+  btn.addEventListener('click', commit);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCustomWidthPopover(); }
+  });
+  // Defer outside-click handler so the click that opened the popover
+  // doesn't immediately close it.
+  setTimeout(() => {
+    const onDocClick = (e) => {
+      if (pop.contains(e.target)) return;
+      closeCustomWidthPopover();
+      document.removeEventListener('mousedown', onDocClick, true);
+    };
+    document.addEventListener('mousedown', onDocClick, true);
+    pop._onDocClick = onDocClick;
+  }, 0);
+}
+function closeCustomWidthPopover() {
+  const p = document.getElementById('tt-width-custom-pop');
+  if (!p) return;
+  if (p._onDocClick) document.removeEventListener('mousedown', p._onDocClick, true);
+  p.remove();
+  // Sync the dropdown back to the actual width (not "Custom…").
+  if (typeof syncTopToolbarStyle === 'function') syncTopToolbarStyle();
+}
+
+// Drafting-settings popover — the gear in the bottom-right toolbar. Surfaces
+// Grid Size, Snap Distance, and the Polar tracking angle in one anchored
+// dropdown so the user doesn't have to detour through Settings just to nudge
+// a drafting value. Writes through to the hidden `#grid-size` / `#snap-dist`
+// inputs (still the source of truth for getGridSize/getSnapDist) and to the
+// `polarAngleIncrement` global. The polar input is a `<input type="number"
+// list>` with a datalist of common angles — preset suggestions when the user
+// opens the dropdown, free typing for anything in between (e.g. 7.5°, 18°).
+function toggleDraftSettingsPopover(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const existing = document.getElementById('draft-settings-pop');
+  if (existing) { closeDraftSettingsPopover(); return; }
+  openDraftSettingsPopover();
+}
+function openDraftSettingsPopover() {
+  closeDraftSettingsPopover();
+  const anchor = document.getElementById('bt-draft-settings');
+  if (!anchor) return;
+  const hiddenGrid = document.getElementById('grid-size');
+  const hiddenSnap = document.getElementById('snap-dist');
+  const pop = document.createElement('div');
+  pop.id = 'draft-settings-pop';
+  pop.style.cssText = 'position:fixed;background:#1a1d23;border:1px solid #3a4050;border-radius:4px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,0.55);z-index:1600;font-family:inherit;font-size:11px;color:#cdd6e0;display:flex;flex-direction:column;gap:8px;min-width:200px;';
+  const inputCss = 'background:#0e1116;border:1px solid #3a4050;color:#cdd6e0;padding:3px 5px;width:64px;font-family:inherit;font-size:11px;border-radius:2px;outline:none;';
+  const labelCss = 'min-width:80px;color:#cdd6e0;';
+  const unitCss = 'color:#8a9ab0;font-size:10px;margin-left:2px;';
+  pop.innerHTML = ''
+    + '<div style="font-size:10px;color:#8a9ab0;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid #2a3040;padding-bottom:6px;">Drafting</div>'
+    + '<div style="display:flex;align-items:center;gap:6px;">'
+    +   '<span style="' + labelCss + '">Grid size</span>'
+    +   '<input id="ds-grid" type="number" min="1" max="200" step="1" style="' + inputCss + '">'
+    +   '<span style="' + unitCss + '">units</span>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:6px;">'
+    +   '<span style="' + labelCss + '">Snap dist</span>'
+    +   '<input id="ds-snap" type="number" min="3" max="40" step="1" style="' + inputCss + '">'
+    +   '<span style="' + unitCss + '">px</span>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:6px;">'
+    +   '<span style="' + labelCss + '">Polar angle</span>'
+    +   '<select id="ds-polar" data-polar-angle-select onchange="onPolarAngleSelectChange(this.value, this)" style="' + inputCss + 'width:auto;"></select>'
+    + '</div>';
+  document.body.appendChild(pop);
+  const $ = id => pop.querySelector('#' + id);
+  if (hiddenGrid) $('ds-grid').value = hiddenGrid.value;
+  if (hiddenSnap) $('ds-snap').value = hiddenSnap.value;
+  // Polar select is populated by the shared helper — adds presets, a
+  // (custom) entry if the active value isn't a preset, and Custom… last.
+  renderPolarAngleSelect($('ds-polar'));
+  // Position above the anchor (toolbar lives at the bottom of the viewport).
+  // Clamp into the viewport so right-edge anchors don't push the popover
+  // off-screen.
+  const r = anchor.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - pr.width, window.innerWidth - pr.width - 8));
+  pop.style.left = left + 'px';
+  pop.style.top = (r.top - pr.height - 6) + 'px';
+  // Grid + snap write through to the hidden inputs (source of truth for
+  // getGridSize/getSnapDist) and dispatch `input` so saveSettingsSoon and any
+  // listener-driven redraws fire just as they do from the legacy sidebar.
+  function wireThrough(srcId, hidden, min, max) {
+    const inp = $(srcId);
+    if (!inp || !hidden) return;
+    inp.addEventListener('input', () => {
+      const v = parseFloat(inp.value);
+      if (!Number.isFinite(v)) return;
+      const clamped = Math.max(min, Math.min(max, v));
+      hidden.value = String(clamped);
+      hidden.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  wireThrough('ds-grid', hiddenGrid, 1, 200);
+  wireThrough('ds-snap', hiddenSnap, 3, 40);
+  // Polar is wired via the select's inline `onchange` →
+  // onPolarAngleSelectChange (which handles preset picks AND opening the
+  // Custom… popover). No extra listener needed here.
+  // Dismiss on outside click / Escape. Defer outside-click registration so
+  // the click that opened the popover doesn't immediately close it.
+  setTimeout(() => {
+    const onDocClick = (e) => {
+      if (pop.contains(e.target) || e.target === anchor || anchor.contains(e.target)) return;
+      // Don't close while the user is interacting with the nested Custom…
+      // polar popover — it lives outside our DOM so the contains() check
+      // above doesn't catch it.
+      const polarPop = document.getElementById('polar-custom-pop');
+      if (polarPop && polarPop.contains(e.target)) return;
+      closeDraftSettingsPopover();
+    };
+    const onKey = (e) => {
+      // Let the polar-custom popover catch its own Escape first.
+      if (e.key === 'Escape' && !document.getElementById('polar-custom-pop')) {
+        e.preventDefault();
+        closeDraftSettingsPopover();
+      }
+    };
+    document.addEventListener('mousedown', onDocClick, true);
+    document.addEventListener('keydown', onKey, true);
+    pop._onDocClick = onDocClick;
+    pop._onKey = onKey;
+  }, 0);
+}
+function closeDraftSettingsPopover() {
+  const p = document.getElementById('draft-settings-pop');
+  if (!p) return;
+  if (p._onDocClick) document.removeEventListener('mousedown', p._onDocClick, true);
+  if (p._onKey) document.removeEventListener('keydown', p._onKey, true);
+  p.remove();
+}
+
+// ---- Polar-angle dropdown (shared by Settings + the drafting popover) ----
+// Single source of truth for the polar tracking-angle dropdown: preset
+// options + a "Custom…" entry that opens an inline number popover (same
+// pattern as openCustomWidthPopover). Mark a `<select>` with the
+// `data-polar-angle-select` attribute and bind it to `onPolarAngleSelectChange`
+// — call `renderPolarAngleSelect` once after the select is in the DOM to
+// populate options and reflect the current `polarAngleIncrement`. The custom
+// popover writes the new value, fans out to every active polar select, and
+// dispatches the same setCmd / saveSettingsSoon that a preset pick would.
+const POLAR_ANGLE_PRESETS = [5, 10, 15, 22.5, 30, 45, 60, 90];
+function renderPolarAngleSelect(sel) {
+  if (!sel) return;
+  sel.innerHTML = '';
+  for (const v of POLAR_ANGLE_PRESETS) {
+    const opt = document.createElement('option');
+    opt.value = String(v);
+    opt.textContent = v + '°';
+    sel.appendChild(opt);
+  }
+  // If the current value isn't one of the presets, surface it as an extra
+  // option so the select reflects reality (instead of falling back to an
+  // empty selection or jumping to the first preset).
+  const curStr = String(polarAngleIncrement);
+  if (!POLAR_ANGLE_PRESETS.some(v => String(v) === curStr)) {
+    const opt = document.createElement('option');
+    opt.value = curStr;
+    opt.textContent = curStr + '° (custom)';
+    sel.appendChild(opt);
+  }
+  const cust = document.createElement('option');
+  cust.value = 'custom';
+  cust.textContent = 'Custom…';
+  sel.appendChild(cust);
+  sel.value = curStr;
+}
+function onPolarAngleSelectChange(value, srcSel) {
+  if (value === 'custom') {
+    // Revert the source select so it doesn't sit on the "Custom…" option
+    // while the popover is being filled in (or dismissed).
+    if (srcSel) renderPolarAngleSelect(srcSel);
+    openCustomPolarPopover(srcSel);
+    return;
+  }
+  const v = parseFloat(value);
+  if (!Number.isFinite(v) || v < 0.1 || v > 180) return;
+  polarAngleIncrement = v;
+  if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+  if (polarEnabled && typeof setCmd === 'function') setCmd('Polar angle: ' + v + '°');
+  // Keep every other polar select in sync (Settings dialog ↔ drafting popover).
+  document.querySelectorAll('select[data-polar-angle-select]').forEach(s => {
+    if (s !== srcSel) renderPolarAngleSelect(s);
+  });
+}
+function openCustomPolarPopover(anchor) {
+  closeCustomPolarPopover();
+  if (!anchor) return;
+  const pop = document.createElement('div');
+  pop.id = 'polar-custom-pop';
+  // z-index 1700 — above the drafting popover (1600) so it doesn't get hidden
+  // when the anchor is inside that popover.
+  pop.style.cssText = 'position:fixed;background:#1a1d23;border:1px solid #3a4050;border-radius:4px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,0.55);z-index:1700;display:flex;gap:6px;align-items:center;font-family:inherit;font-size:11px;color:#cdd6e0;';
+  pop.innerHTML =
+      '<span style="font-size:11px;color:#8a9ab0;">Polar °:</span>'
+    + '<input type="text" inputmode="decimal" pattern="[0-9.]*" style="background:#0e1116;border:1px solid #3a4050;color:#cdd6e0;padding:4px 6px;width:70px;font-family:inherit;font-size:11px;border-radius:2px;outline:none;">'
+    + '<button id="polar-custom-ok" style="background:#2563eb;border:1px solid #2563eb;color:#fff;padding:4px 10px;border-radius:2px;font-family:inherit;font-size:11px;cursor:pointer;">OK</button>';
+  document.body.appendChild(pop);
+  // Anchor below the trigger when there's room; flip above if it would clip
+  // off-screen — the drafting popover's polar select sits near the bottom
+  // edge so the below-anchor placement would always clip there.
+  const r = anchor.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  let top = r.bottom + 4;
+  if (top + pr.height > window.innerHeight - 8) top = r.top - pr.height - 4;
+  pop.style.top = top + 'px';
+  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pr.width - 8)) + 'px';
+  const inp = pop.querySelector('input');
+  const btn = pop.querySelector('button');
+  inp.value = String(polarAngleIncrement);
+  inp.focus(); inp.select();
+  const commit = () => {
+    const v = parseFloat(inp.value);
+    if (!Number.isFinite(v) || v < 0.1 || v > 180) {
+      if (typeof setCmd === 'function') setCmd('Invalid polar angle: ' + inp.value + ' (need 0.1–180°)');
+      closeCustomPolarPopover();
+      return;
+    }
+    polarAngleIncrement = v;
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+    if (polarEnabled && typeof setCmd === 'function') setCmd('Polar angle: ' + v + '°');
+    document.querySelectorAll('select[data-polar-angle-select]').forEach(s => renderPolarAngleSelect(s));
+    closeCustomPolarPopover();
+  };
+  btn.addEventListener('click', commit);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCustomPolarPopover(); }
+  });
+  setTimeout(() => {
+    const onDocClick = (e) => {
+      if (pop.contains(e.target)) return;
+      closeCustomPolarPopover();
+      document.removeEventListener('mousedown', onDocClick, true);
+    };
+    document.addEventListener('mousedown', onDocClick, true);
+    pop._onDocClick = onDocClick;
+  }, 0);
+}
+function closeCustomPolarPopover() {
+  const p = document.getElementById('polar-custom-pop');
+  if (!p) return;
+  if (p._onDocClick) document.removeEventListener('mousedown', p._onDocClick, true);
+  p.remove();
+}
+
+// Transparency dropdown change. "By Layer" → COLOR_BYLAYER. "Custom…"
+// opens the inline popover (analogous to Custom… width). Numeric values
+// are clamped to 0–90; selection-mode stages onto _pendingStyleEdits.
+function onTransparencySelectChange(value, srcSel) {
+  if (value === 'ByLayer') {
+    if (selected.size > 0) onStyleInputChange('transparency', COLOR_BYLAYER);
+    else {
+      drawTransparency = COLOR_BYLAYER;
+      if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+      syncDrawingStyleUI();
+    }
+    return;
+  }
+  if (value === '__custom__') {
+    openCustomTransparencyPopover(srcSel || document.getElementById('tt-trans'));
+    return;
+  }
+  const n = Math.max(0, Math.min(100, Math.round(parseFloat(value))));
+  if (!Number.isFinite(n)) { syncTopToolbarStyle(); return; }
+  if (selected.size > 0) onStyleInputChange('transparency', n);
+  else {
+    drawTransparency = n;
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+    syncDrawingStyleUI();
+  }
+}
+function openCustomTransparencyPopover(anchor) {
+  closeCustomTransparencyPopover();
+  const sel = anchor || document.getElementById('tt-trans');
+  if (!sel) return;
+  const curN = (drawTransparency === COLOR_BYLAYER) ? 0 : (parseFloat(drawTransparency) || 0);
+  const pop = document.createElement('div');
+  pop.id = 'tt-trans-custom-pop';
+  pop.style.cssText = 'position:fixed;background:#1a1d23;border:1px solid #3a4050;border-radius:4px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,0.55);z-index:1600;display:flex;gap:6px;align-items:center;';
+  pop.innerHTML =
+      '<span style="font-size:11px;color:#8a9ab0;">Transparency %:</span>'
+    + '<input type="number" min="0" max="100" step="1" style="background:#0e1116;border:1px solid #3a4050;color:#cdd6e0;padding:4px 6px;width:60px;font-family:inherit;font-size:11px;border-radius:2px;outline:none;">'
+    + '<button style="background:#2563eb;border:1px solid #2563eb;color:#fff;padding:4px 10px;border-radius:2px;font-family:inherit;font-size:11px;cursor:pointer;">OK</button>';
+  document.body.appendChild(pop);
+  const r = sel.getBoundingClientRect();
+  pop.style.left = r.left + 'px';
+  pop.style.top = (r.bottom + 4) + 'px';
+  const inp = pop.querySelector('input');
+  const btn = pop.querySelector('button');
+  inp.value = String(curN);
+  inp.focus(); inp.select();
+  const commit = () => {
+    const n = Math.max(0, Math.min(100, Math.round(parseFloat(inp.value))));
+    if (!Number.isFinite(n)) { closeCustomTransparencyPopover(); return; }
+    if (selected.size > 0) onStyleInputChange('transparency', n);
+    else {
+      drawTransparency = n;
+      if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+      syncDrawingStyleUI();
+    }
+    closeCustomTransparencyPopover();
+  };
+  btn.addEventListener('click', commit);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCustomTransparencyPopover(); }
+  });
+  setTimeout(() => {
+    const onDocClick = (e) => {
+      if (pop.contains(e.target)) return;
+      closeCustomTransparencyPopover();
+      document.removeEventListener('mousedown', onDocClick, true);
+    };
+    document.addEventListener('mousedown', onDocClick, true);
+    pop._onDocClick = onDocClick;
+  }, 0);
+}
+function closeCustomTransparencyPopover() {
+  const p = document.getElementById('tt-trans-custom-pop');
+  if (!p) return;
+  if (p._onDocClick) document.removeEventListener('mousedown', p._onDocClick, true);
+  p.remove();
+  if (typeof syncTopToolbarStyle === 'function') syncTopToolbarStyle();
+}
+
+// Dash dropdown change — "ByLayer" + the five preset patterns. Selection
+// mode stages; defaults mode writes drawDash directly. Second arg
+// (the source <select>) is ignored here but kept for callers that pass
+// `this` symmetrically with the width / transparency handlers.
+function onDashSelectChange(value, _srcSel) {
+  if (value === 'ByLayer') {
+    if (selected.size > 0) onStyleInputChange('dash', COLOR_BYLAYER);
+    else {
+      drawDash = COLOR_BYLAYER;
+      if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+      syncDrawingStyleUI();
+    }
+    return;
+  }
+  const arr = value ? value.split(',').map(Number) : [];
+  if (selected.size > 0) onStyleInputChange('dash', arr);
+  else {
+    drawDash = arr;
+    // Keep the hidden legacy input in sync. Don't route through
+    // updateDrawStyle — it'd re-read every input and clobber other
+    // ByLayer settings (see setQuickColor for the same reasoning).
+    const hidden = document.getElementById('draw-dash');
+    if (hidden) hidden.value = value;
+    if (typeof saveSettingsSoon === 'function') saveSettingsSoon();
+    syncDrawingStyleUI();
+  }
 }
 
 // =====================================================
@@ -11408,7 +13533,8 @@ function showDimStylesDialog() {
                 <select id="ds-arrow" style="${I}width:200px;">
                   <option value="closed-filled">Closed filled (▶)</option>
                   <option value="open">Open (&gt;)</option>
-                  <option value="tick">Architectural tick (/)</option>
+                  <option value="tick">Tick (/) — thin</option>
+                  <option value="arch-tick">Architectural tick — bold (/)</option>
                   <option value="dot">Dot (•)</option>
                   <option value="none">None</option>
                 </select>
@@ -11440,6 +13566,25 @@ function showDimStylesDialog() {
                 </div>
                 <div style="${labelCol}">Leader landing</div>
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#cdd6e0;" title="Draw a short horizontal line beneath the leader text"><input type="checkbox" id="ds-leaderlanding"> Underline text on leaders</label>
+                <div style="${labelCol}">Text placement</div>
+                <select id="ds-textplacement" style="${I}width:200px;" title="Where the label sits relative to the dim line">
+                  <option value="above">Above line (default)</option>
+                  <option value="centered">Centered — split the line</option>
+                </select>
+                <div style="${labelCol}">Text orientation</div>
+                <select id="ds-textorientation" style="${I}width:200px;" title="Aligned rotates text with the dim line; horizontal always reads horizontally (aligned dims only)">
+                  <option value="aligned">Aligned with dim line</option>
+                  <option value="horizontal">Always horizontal</option>
+                </select>
+              </div>
+            </div>
+            <div style="${Section}">
+              <div style="${Lhead}">Numeric format</div>
+              <div style="display:grid;grid-template-columns:140px 1fr;gap:10px 14px;align-items:center;">
+                <div style="${labelCol}">Scale factor</div>
+                <input id="ds-scalefactor" type="number" step="0.001" title="Linear multiplier applied before formatting. Use 0.001 to show mm-scale drawings in m, or 1000 for the reverse." style="${I}width:120px;">
+                <div style="${labelCol}">Leading zero</div>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#cdd6e0;" title="Suppress the leading zero (0.5 → .5)"><input type="checkbox" id="ds-suppresslz"> Suppress (.5 instead of 0.5)</label>
               </div>
             </div>
           </div>
@@ -11497,6 +13642,10 @@ function showDimStylesDialog() {
     $('ds-precoverride').checked = !!s.precisionOverride;
     $('ds-precision').value = s.precision;
     $('ds-leaderlanding').checked = s.leaderLanding !== false;
+    $('ds-textplacement').value = s.textPlacement || 'above';
+    $('ds-textorientation').value = s.textOrientation || 'aligned';
+    $('ds-scalefactor').value = (typeof s.scaleFactor === 'number' ? s.scaleFactor : 1);
+    $('ds-suppresslz').checked = !!s.suppressLeadingZero;
     _syncDimColorBtns();
     refreshPreview();
   }
@@ -11524,6 +13673,11 @@ function showDimStylesDialog() {
     s.precisionOverride = !!$('ds-precoverride').checked;
     s.precision = Math.max(0, Math.min(6, parseInt($('ds-precision').value) || 2));
     s.leaderLanding = !!$('ds-leaderlanding').checked;
+    s.textPlacement = ($('ds-textplacement').value === 'centered') ? 'centered' : 'above';
+    s.textOrientation = ($('ds-textorientation').value === 'horizontal') ? 'horizontal' : 'aligned';
+    const sf = parseFloat($('ds-scalefactor').value);
+    s.scaleFactor = (Number.isFinite(sf) && sf !== 0) ? sf : 1;
+    s.suppressLeadingZero = !!$('ds-suppresslz').checked;
     if ($('ds-iscurrent').checked) currentDimStyleId = s.id;
   }
   function refreshPreview() {
@@ -11537,7 +13691,10 @@ function showDimStylesDialog() {
     const textCol = (s.textColor && s.textColor !== 'match') ? s.textColor : lineCol;
     const lw = s.lineWidth;
     const value = 100;
-    const label = (s.prefix || '') + value.toFixed(s.precisionOverride ? s.precision : documentPrecision) + (s.suffix || '');
+    // Mirror runtime formatting: scale factor + precision override + leading-zero suppression.
+    const sf = (typeof s.scaleFactor === 'number' && s.scaleFactor !== 0) ? s.scaleFactor : 1;
+    let label = (s.prefix || '') + (value * sf).toFixed(s.precisionOverride ? s.precision : documentPrecision) + (s.suffix || '');
+    if (s.suppressLeadingZero) label = label.replace(/(^|[^0-9.])0\.(\d)/g, '$1.$2');
     // Arrowhead generator (SVG, tip pointing toward (toX,toY) from center cx,cy).
     function arrowSVG(cx, cy, toX, toY) {
       const kind = s.arrow;
@@ -11549,6 +13706,12 @@ function showDimStylesDialog() {
         const half = sz * 0.55;
         const a = ang - Math.PI / 4;
         return `<line x1="${cx - Math.cos(a) * half}" y1="${cy - Math.sin(a) * half}" x2="${cx + Math.cos(a) * half}" y2="${cy + Math.sin(a) * half}" stroke="${lineCol}" stroke-width="${lw}"/>`;
+      }
+      if (kind === 'arch-tick') {
+        const half = sz * 0.75;
+        const a = ang - Math.PI / 4;
+        const heavy = Math.max(lw * 2.5, 1.6);
+        return `<line x1="${cx - Math.cos(a) * half}" y1="${cy - Math.sin(a) * half}" x2="${cx + Math.cos(a) * half}" y2="${cy + Math.sin(a) * half}" stroke="${lineCol}" stroke-width="${heavy}" stroke-linecap="square"/>`;
       }
       if (kind === 'dot') {
         const r = Math.max(1.5, sz * 0.32);
@@ -11568,20 +13731,42 @@ function showDimStylesDialog() {
       // Extension lines (with offset/extend).
       `<line x1="${x1}" y1="${dimY + 25 - exo}" x2="${x1}" y2="${dimY - exe}" stroke="${lineCol}" stroke-width="${lw}"/>`,
       `<line x1="${x2}" y1="${dimY + 25 - exo}" x2="${x2}" y2="${dimY - exe}" stroke="${lineCol}" stroke-width="${lw}"/>`,
-      // Dim line.
-      `<line x1="${x1}" y1="${dimY}" x2="${x2}" y2="${dimY}" stroke="${lineCol}" stroke-width="${lw}"/>`,
+      // Dim line. Approximate the centered-split mode by measuring text via an
+      // 0.6×textHeight character-width estimate (no measureText in SVG strings).
+      ...(s.textPlacement === 'centered' ? (() => {
+        const tw = label.length * s.textHeight * 0.6;
+        const cx = (x1 + x2) / 2;
+        const halfGap = tw / 2 + Math.max(3, (s.textGap || 4));
+        if ((x2 - x1) <= halfGap * 2 + 2) {
+          return [`<line x1="${x1}" y1="${dimY}" x2="${x2}" y2="${dimY}" stroke="${lineCol}" stroke-width="${lw}"/>`];
+        }
+        return [
+          `<line x1="${x1}" y1="${dimY}" x2="${cx - halfGap}" y2="${dimY}" stroke="${lineCol}" stroke-width="${lw}"/>`,
+          `<line x1="${cx + halfGap}" y1="${dimY}" x2="${x2}" y2="${dimY}" stroke="${lineCol}" stroke-width="${lw}"/>`,
+        ];
+      })() : [
+        `<line x1="${x1}" y1="${dimY}" x2="${x2}" y2="${dimY}" stroke="${lineCol}" stroke-width="${lw}"/>`,
+      ]),
       // Arrow at each end.
       arrowSVG(x1, dimY, x2, dimY),
       arrowSVG(x2, dimY, x1, dimY),
-      // Label.
-      `<text x="${(x1 + x2) / 2}" y="${dimY - s.textGap}" fill="${textCol}" font-family="Arial,Helvetica,sans-serif" font-size="${s.textHeight}" text-anchor="middle">${escAttr(label)}</text>`,
+      // Label — anchored above the line (default) or on the line (centered).
+      s.textPlacement === 'centered'
+        ? `<text x="${(x1 + x2) / 2}" y="${dimY}" fill="${textCol}" font-family="Arial,Helvetica,sans-serif" font-size="${s.textHeight}" text-anchor="middle" dominant-baseline="central">${escAttr(label)}</text>`
+        : `<text x="${(x1 + x2) / 2}" y="${dimY - s.textGap}" fill="${textCol}" font-family="Arial,Helvetica,sans-serif" font-size="${s.textHeight}" text-anchor="middle">${escAttr(label)}</text>`,
       `</svg>`,
     ].join('');
     $('ds-preview').innerHTML = svg;
   }
 
-  // Wire all editor inputs to refresh.
-  ['ds-name','ds-iscurrent','ds-colormode','ds-color','ds-linewidth','ds-arrow','ds-arrowsize','ds-extoffset','ds-extextend','ds-textcolormode','ds-textcolor','ds-textheight','ds-textgap','ds-prefix','ds-suffix','ds-precoverride','ds-precision','ds-leaderlanding'].forEach(id => {
+  // Wire all editor inputs to refresh. Must include every input
+  // commitEditorToStyle reads — otherwise the preview won't reflect the new
+  // value (and the staged style won't update mid-edit, since commit runs
+  // inside refreshPreview). textplacement, scalefactor, suppresslz all
+  // affect the preview directly; textorientation isn't visible in the
+  // horizontal preview but is wired for consistency so its commit happens
+  // on every edit just like every other field.
+  ['ds-name','ds-iscurrent','ds-colormode','ds-color','ds-linewidth','ds-arrow','ds-arrowsize','ds-extoffset','ds-extextend','ds-textcolormode','ds-textcolor','ds-textheight','ds-textgap','ds-prefix','ds-suffix','ds-precoverride','ds-precision','ds-leaderlanding','ds-textplacement','ds-textorientation','ds-scalefactor','ds-suppresslz'].forEach(id => {
     $(id).addEventListener('input', refreshPreview);
     $(id).addEventListener('change', refreshPreview);
   });
@@ -11709,7 +13894,19 @@ function showDimStylesDialog() {
   loadEditorFromStyle();
 }
 
-function toggleLayer(idx) { layers[idx].visible=!layers[idx].visible; document.querySelectorAll('.layer-vis')[idx]?.classList.toggle('visible',layers[idx].visible); _sceneDirty = true; redraw(); }
+function toggleLayer(idx) {
+  // Refuse to hide the current layer — new geometry would be drawn
+  // invisibly. User has to switch to a different layer first. Matches
+  // AutoCAD's "can't freeze the current layer" behaviour.
+  if (idx === currentLayer && layers[idx]?.visible) {
+    if (typeof setCmd === 'function') setCmd('Cannot hide the current layer — switch to a different one first.');
+    return;
+  }
+  layers[idx].visible = !layers[idx].visible;
+  document.querySelectorAll('.layer-vis')[idx]?.classList.toggle('visible', layers[idx].visible);
+  _sceneDirty = true;
+  redraw();
+}
 function toggleLayerLock(idx) {
   if (!layers[idx]) return;
   // Route through replaceLayers so the toggle is undoable + persisted.
@@ -11732,9 +13929,12 @@ function selectLayer(idx) {
   currentLayer = idx;
   document.querySelectorAll('.layer-row').forEach((r, i) => r.classList.toggle('active', i === idx));
   document.getElementById('stat-layer').textContent = layers[idx]?.name || ('Layer ' + idx);
+  // Mirror in the top-toolbar layer chooser button.
+  if (typeof _syncLayerChooserBtn === 'function') _syncLayerChooserBtn();
   // Refresh the draw-style preview so ByLayer color/width inputs follow the
   // newly-active layer.
   if (typeof syncDrawingStyleUI === 'function') syncDrawingStyleUI();
+  if (typeof syncTopToolbarStyle === 'function') syncTopToolbarStyle();
 }
 
 async function addLayer() {
@@ -19275,8 +21475,8 @@ function loadUserSettings() {
 function getCurrentUserSettings() {
   const $ = id => document.getElementById(id);
   return {
-    drawColor, drawWidth, drawDash: Array.isArray(drawDash) ? [...drawDash] : drawDash, fillColor, fillAlpha,
-    orthoEnabled, snapEnabled, osnapEnabled,
+    drawColor, drawWidth, drawDash: Array.isArray(drawDash) ? [...drawDash] : drawDash, fillColor, fillAlpha, drawTransparency,
+    orthoEnabled, snapEnabled, osnapEnabled, polarEnabled, polarAngleIncrement,
     snaps: {
       endpoint: $('snap-endpoint')?.checked ?? true,
       midpoint: $('snap-midpoint')?.checked ?? true,
@@ -19310,6 +21510,7 @@ function applyUserSettings(s) {
   if (Array.isArray(s.drawDash) || s.drawDash === COLOR_BYLAYER) drawDash = s.drawDash;
   if (typeof s.fillColor === 'string') fillColor = s.fillColor;
   if (typeof s.fillAlpha === 'number') fillAlpha = s.fillAlpha;
+  if (typeof s.drawTransparency === 'number' || s.drawTransparency === COLOR_BYLAYER) drawTransparency = s.drawTransparency;
   if ($('draw-color') && typeof s.drawColor === 'string') $('draw-color').value = s.drawColor;
   if ($('draw-width') && typeof s.drawWidth === 'number') $('draw-width').value = s.drawWidth;
   if ($('draw-dash') && Array.isArray(s.drawDash)) $('draw-dash').value = s.drawDash.join(',');
@@ -19321,6 +21522,14 @@ function applyUserSettings(s) {
     if ($('stat-ortho')) $('stat-ortho').textContent = orthoEnabled ? 'ON' : 'OFF';
     $('btn-ortho')?.classList.toggle('active', orthoEnabled);
   }
+  if (typeof s.polarEnabled === 'boolean') polarEnabled = s.polarEnabled;
+  if (typeof s.polarAngleIncrement === 'number' && s.polarAngleIncrement >= 0.1 && s.polarAngleIncrement <= 180) {
+    polarAngleIncrement = s.polarAngleIncrement;
+  }
+  // Refresh the bottom-toolbar's POLAR button so its visual state matches
+  // the freshly-loaded polarEnabled. syncBottomToolbar already runs once
+  // at startup; this covers any later settings-reload paths (e.g. import).
+  if (typeof syncBottomToolbar === 'function') syncBottomToolbar();
   if (typeof s.snapEnabled === 'boolean') {
     snapEnabled = s.snapEnabled;
     if ($('stat-snap')) $('stat-snap').textContent = snapEnabled ? 'ON' : 'OFF';
@@ -19384,9 +21593,36 @@ function resetUserSettings() {
 // Apply persisted settings BEFORE we sync UI from globals.
 applyUserSettings(loadUserSettings());
 
-document.getElementById('btn-grid').classList.add('active');
+document.getElementById('btn-grid')?.classList.add('active');
 setDrawingName(drawingName);
 syncUnitsUI();
+// Bottom-toolbar wiring: click a snap icon to toggle the underlying sidebar
+// checkbox, and watch all sidebar snap checkboxes so external changes
+// (settings dialog, command line) keep the icons in sync.
+document.querySelectorAll('.snap-icon').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const cb = document.getElementById(btn.dataset.snap);
+    if (!cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+    syncBottomToolbar();
+    saveSettingsSoon();
+  });
+});
+// If the master OSnap checkbox is hidden in the sidebar but still wired,
+// surface its state to the bottom button via a change listener too.
+document.getElementById('snap-osnap-master')?.addEventListener('change', syncBottomToolbar);
+[ 'snap-endpoint','snap-midpoint','snap-center','snap-quadrant','snap-intersection',
+  'snap-apparent','snap-perpendicular','snap-tangent','snap-node','snap-nearest' ].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', syncBottomToolbar);
+});
+syncBottomToolbar();
+// Wire the "BL" ↔ "By Layer" label toggle on the width and transparency
+// dropdowns so they stay compact when collapsed but show the full text in
+// the open menu.
+_wireByLayerLabelToggle('tt-width');
+_wireByLayerLabelToggle('tt-trans');
+_wireByLayerLabelToggle('tt-dash');
 // Replace the static placeholder rows in #layers-panel with rows generated
 // from the live `layers` array. Without this, Layer 0's swatch shows the
 // markup color rather than the actual default until the user touches layers.
@@ -19405,6 +21641,13 @@ window.addEventListener('beforeunload', () => {
   if (docDirty) performAutosave({ silent: true });
 });
 window.addEventListener('resize', resize);
+// Re-align the layer button + View row cluster when toolbar geometry changes.
+window.addEventListener('resize', () => {
+  _alignLayerBtnWidth();
+  _alignViewClusterCenter();
+});
+// Run once on first paint too — needs a frame for layout to settle.
+requestAnimationFrame(_alignViewClusterCenter);
 resize();
 setTool('select');
 // Defer recovery prompt one tick so the canvas/UI are visible first.
@@ -19519,6 +21762,11 @@ function loadJSONFromText(text, name) {
       vp.y = canvas.height / 2 + data.view.cy * vp.scale;
       _sceneDirty = true;
       if (typeof updateZoomDisplay === 'function') updateZoomDisplay();
+    } else if (loaded.length) {
+      // Older .wcd files (pre-view-persistence) and hand-edited files have no
+      // view info — fit geometry to the screen so users don't open at the
+      // prior session's viewport (which would often land off-screen).
+      _zoomToObjects(objects);
     }
     selected.clear(); redraw(); updateInfo(); updatePropsPanel();
     docDirty = false;
@@ -19563,7 +21811,10 @@ function loadDXFFromText(text, name) {
     if (ops.length) runOp({ kind: 'batch', ops });
     blocks = [];
     if (name) setDrawingName(name.replace(/\.[^.]+$/, ''));
-    invalidateAllPaths(); selected.clear(); redraw(); updateInfo(); updatePropsPanel();
+    invalidateAllPaths();
+    // DXF has no embedded viewport — fit imported geometry to screen.
+    if (objects.length) _zoomToObjects(objects);
+    selected.clear(); redraw(); updateInfo(); updatePropsPanel();
     docDirty = false;
     clearAutosave();
     _zoomHistory.length = 0;
